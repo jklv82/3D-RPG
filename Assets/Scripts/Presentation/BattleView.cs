@@ -1,0 +1,636 @@
+﻿using System.Collections.Generic;
+using SquadLegends.Battle;
+using SquadLegends.Battle.Skills;
+using UnityEngine;
+
+namespace SquadLegends.Presentation
+{
+    /// <summary>
+    /// 전투 하나를 화면에 그린다. <see cref="BattleManager"/>의 이벤트만 구독하고 전투 상태를 바꾸지 않는다.
+    /// - 유닛 뷰·범위 표시는 풀에서 꺼내 쓰고 돌려준다 (전투가 바뀌어도 다시 만들지 않는다).
+    /// - 이펙트는 <see cref="BattleEffects"/>(입자), 숫자·컷인 배너는 <see cref="BattleOverlay"/>(화면 UI).
+    /// - 히트스톱·슬로모션은 <see cref="Time.timeScale"/> 하나로 건다: 전투 코어(작아진 dt를 받음)·유닛 뷰·입자가
+    ///   같이 느려져 어긋나지 않는다. 코어는 시간을 직접 읽지 않으므로 순수성은 그대로이고, <see cref="Clear"/>에서 항상 1로 되돌린다.
+    /// - Cinemachine 대신 직접 만든 카메라 연출(추적+줌+흔들림)을 쓴다: 필요한 동작이 셋뿐이라 패키지·리그 설정보다
+    ///   코드 몇 줄이 가볍고, 전투 이벤트에 바로 묶을 수 있다.
+    /// </summary>
+    public sealed class BattleView : MonoBehaviour
+    {
+        private const float CapsuleRadius = 0.5f;
+        private const float RangedAttackThreshold = 2.5f;
+
+        [Header("카메라 (비우면 따라가지 않음)")]
+        [SerializeField] private Transform cameraRig;
+        [SerializeField, Min(0f)] private float cameraFollowSharpness = 3f;
+
+        [Header("셰이더 (씬에 참조를 남겨야 빌드에서 빠지지 않는다. 에디터가 자동으로 채움)")]
+        [SerializeField] private Shader litShader;
+        [SerializeField] private Shader unlitShader;
+        [SerializeField] private Shader particleShader;
+
+        [Header("모델 (비우면 모두 캡슐)")]
+        [SerializeField] private UnitVisualCatalog visualCatalog;
+
+        [Header("연출")]
+        [SerializeField] private bool cinematics = true;
+        [SerializeField] private float hitStopDuration = 0.05f;
+        [SerializeField] private float hitStopCooldown = 0.3f;
+        [SerializeField] private float ultimateSlowDuration = 0.55f;
+        [SerializeField, Range(0.05f, 1f)] private float ultimateSlowScale = 0.25f;
+        [SerializeField] private float ultimateZoom = 5f;
+        [SerializeField] private float projectileSpeed = 22f;
+
+        [Header("색")]
+        [SerializeField] private Color[] heroColors =
+        {
+            new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.4f),
+            new Color(1f, 0.9f, 0.4f), new Color(0.7f, 0.4f, 1f)
+        };
+        [SerializeField] private Color[] monsterColors =
+        {
+            new Color(0.9f, 0.3f, 0.25f), new Color(0.95f, 0.55f, 0.2f), new Color(0.4f, 0.15f, 0.15f)
+        };
+        [SerializeField] private Color bossColor = new Color(0.45f, 0.42f, 0.4f);
+        [SerializeField] private Color hpBarColor = new Color(0.3f, 0.9f, 0.35f);
+        [SerializeField] private Color gaugeColor = new Color(0.3f, 0.8f, 1f);
+        [SerializeField] private Color enemyAreaColor = new Color(1f, 0.45f, 0.1f);
+        [SerializeField] private Color allyAreaColor = new Color(0.3f, 1f, 0.5f);
+        [Tooltip("적의 지연 스킬(보스 패턴) 경고 범위: 바깥(어두움)과 차오르는 안쪽(밝음)")]
+        [SerializeField] private Color warningAreaColor = new Color(0.45f, 0.03f, 0.03f);
+        [SerializeField] private Color warningFillColor = new Color(1f, 0.15f, 0.1f);
+
+        private sealed class AreaIndicator
+        {
+            public PrimitiveType Type;
+            public GameObject Outer;
+            public GameObject Inner;
+            public float Delay;
+            public float Timer;
+            public float Lifetime;
+            public bool FillAlongLength;
+        }
+
+        private readonly Dictionary<BattleUnit, UnitView> views = new Dictionary<BattleUnit, UnitView>();
+        private readonly Dictionary<string, Stack<UnitView>> viewPool = new Dictionary<string, Stack<UnitView>>();
+        private readonly List<AreaIndicator> activeAreas = new List<AreaIndicator>();
+        private readonly Stack<AreaIndicator> circlePool = new Stack<AreaIndicator>();
+        private readonly Stack<AreaIndicator> linePool = new Stack<AreaIndicator>();
+        private readonly List<UnitView> releaseBuffer = new List<UnitView>();
+        private readonly Dictionary<string, Material> unitMaterials = new Dictionary<string, Material>();
+        private readonly List<Material> ownedMaterials = new List<Material>();
+        private System.Action<UnitView> releaseView;
+        private int heroColorIndex;
+        private int monsterColorIndex;
+        private BattleManager battle;
+        private Transform poolRoot;
+        private Transform fieldRoot;
+        private BattleEffects effects;
+        private BattleOverlay overlay;
+        private Material hpBarMaterial;
+        private Material gaugeMaterial;
+        private Material enemyAreaMaterial;
+        private Material allyAreaMaterial;
+        private Material warningAreaMaterial;
+        private Material warningFillMaterial;
+        private Material hitFlashMaterial;
+        private Material enragedMaterial;
+
+        private Vector3 cameraHome;
+        private Vector3 cameraFollow;
+        private Transform cameraTransform;
+        private float shakeTimer;
+        private float shakeStrength;
+        private float zoomTimer;
+        private Vector3 zoomTarget;
+        private float hitStopTimer;
+        private float hitStopReady;
+        private float slowTimer;
+
+        /// <summary>벤치마크 등에서 슬로모션·히트스톱을 끄고 싶을 때.</summary>
+        public bool Cinematics { get => cinematics; set => cinematics = value; }
+
+        /// <summary>벤치마크에서 비용을 항목별로 가르기 위한 스위치 (게임에서는 항상 켬).</summary>
+        public bool ShowNumbers { get; set; } = true;
+        public bool ShowParticles { get; set; } = true;
+        public bool ShowHitFlash { get; set; } = true;
+
+        private void Awake()
+        {
+            // 같은 종류는 머티리얼 하나를 공유한다 (SRP Batcher가 묶을 수 있게, 유닛마다 복제하지 않는다).
+            hpBarMaterial = CreateMaterial(hpBarColor, unlit: true);
+            gaugeMaterial = CreateMaterial(gaugeColor, unlit: true);
+            enemyAreaMaterial = CreateMaterial(enemyAreaColor, unlit: true);
+            allyAreaMaterial = CreateMaterial(allyAreaColor, unlit: true);
+            warningAreaMaterial = CreateMaterial(warningAreaColor, unlit: true);
+            warningFillMaterial = CreateMaterial(warningFillColor, unlit: true);
+            hitFlashMaterial = CreateMaterial(Color.white, unlit: true);
+            enragedMaterial = CreateMaterial(new Color(1f, 0.25f, 0.2f), unlit: false);
+
+            poolRoot = new GameObject("Pool").transform;
+            poolRoot.SetParent(transform, false);
+            fieldRoot = new GameObject("BattleField").transform;
+            fieldRoot.SetParent(transform, false);
+            effects = new BattleEffects(transform, ShaderOr(particleShader, ParticleShaderName));
+            overlay = BattleOverlay.Create(transform);
+            releaseView = ReturnView;
+
+            if (cameraRig != null)
+            {
+                cameraHome = cameraRig.position;
+                cameraFollow = cameraHome;
+                Camera rigCamera = cameraRig.GetComponentInChildren<Camera>();
+                cameraTransform = rigCamera != null ? rigCamera.transform : cameraRig;
+                overlay.SetCamera(rigCamera);
+            }
+        }
+
+        private const string LitShaderName = "Universal Render Pipeline/Lit";
+        private const string UnlitShaderName = "Universal Render Pipeline/Unlit";
+        private const string ParticleShaderName = "Universal Render Pipeline/Particles/Unlit";
+
+        private static Shader ShaderOr(Shader shader, string fallbackName) => shader != null ? shader : Shader.Find(fallbackName);
+
+#if UNITY_EDITOR
+        // Shader.Find는 빌드에서 아무도 참조하지 않는 셰이더를 찾지 못한다 (빌드 시 제외됨). 에디터에서 참조를 채워 씬에 남긴다.
+        private void Reset() => OnValidate(); // 씬 빌더가 AddComponent로 붙일 때
+
+        private void OnValidate()
+        {
+            if (litShader == null) litShader = Shader.Find(LitShaderName);
+            if (unlitShader == null) unlitShader = Shader.Find(UnlitShaderName);
+            if (particleShader == null) particleShader = Shader.Find(ParticleShaderName);
+        }
+#endif
+
+        private void OnDisable() => Time.timeScale = 1f;
+
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+            Clear();
+            for (int i = 0; i < ownedMaterials.Count; i++) Destroy(ownedMaterials[i]);
+        }
+
+        public void Bind(BattleManager target)
+        {
+            Clear();
+
+            battle = target;
+            if (cameraRig != null)
+            {
+                cameraFollow = cameraHome;
+                cameraRig.position = cameraHome;
+            }
+
+            battle.Events.UnitSpawned += HandleUnitSpawned;
+            battle.Events.UnitAttacked += HandleUnitAttacked;
+            battle.Events.UnitDamaged += HandleUnitDamaged;
+            battle.Events.UnitHealed += HandleUnitHealed;
+            battle.Events.SkillCast += HandleSkillCast;
+            battle.Events.UnitEnraged += HandleUnitEnraged;
+            battle.Events.UnitDied += HandleUnitDied;
+        }
+
+        /// <summary>전장을 비운다. 유닛 뷰·범위 표시는 파괴하지 않고 풀로 돌려준다.</summary>
+        public void Clear()
+        {
+            if (battle != null)
+            {
+                battle.Events.UnitSpawned -= HandleUnitSpawned;
+                battle.Events.UnitAttacked -= HandleUnitAttacked;
+                battle.Events.UnitDamaged -= HandleUnitDamaged;
+                battle.Events.UnitHealed -= HandleUnitHealed;
+                battle.Events.SkillCast -= HandleSkillCast;
+                battle.Events.UnitEnraged -= HandleUnitEnraged;
+                battle.Events.UnitDied -= HandleUnitDied;
+                battle = null;
+            }
+
+            releaseBuffer.Clear();
+            foreach (UnitView view in views.Values) releaseBuffer.Add(view);
+            for (int i = 0; i < releaseBuffer.Count; i++) ReturnView(releaseBuffer[i]);
+            views.Clear();
+
+            for (int i = activeAreas.Count - 1; i >= 0; i--) ReturnArea(i);
+
+            effects?.Clear();
+            if (overlay != null) overlay.Clear();
+            hitStopTimer = slowTimer = zoomTimer = shakeTimer = 0f;
+            Time.timeScale = 1f;
+        }
+
+        private void LateUpdate()
+        {
+            float realDt = Time.unscaledDeltaTime;
+            UpdateTime(realDt);
+            UpdateAreas(Time.deltaTime);
+            UpdateCamera(realDt);
+        }
+
+        // ───────────────────────── 시간 (히트스톱·슬로모션) ─────────────────────────
+
+        private void UpdateTime(float realDt)
+        {
+            if (hitStopReady > 0f) hitStopReady -= realDt;
+            if (hitStopTimer > 0f) hitStopTimer -= realDt;
+            if (slowTimer > 0f) slowTimer -= realDt;
+
+            float scale = 1f;
+            if (slowTimer > 0f) scale = ultimateSlowScale;
+            if (hitStopTimer > 0f) scale = 0.02f;
+            if (Time.timeScale != scale) Time.timeScale = scale;
+        }
+
+        private void HitStop()
+        {
+            if (!cinematics || hitStopReady > 0f || slowTimer > 0f) return;
+            hitStopTimer = hitStopDuration;
+            hitStopReady = hitStopCooldown;
+        }
+
+        private void Shake(float strength, float duration)
+        {
+            shakeStrength = Mathf.Max(shakeTimer > 0f ? shakeStrength : 0f, strength);
+            shakeTimer = Mathf.Max(shakeTimer, duration);
+        }
+
+        // ───────────────────────── 카메라 ─────────────────────────
+
+        private void UpdateCamera(float realDt)
+        {
+            if (battle == null || cameraRig == null) return;
+
+            // 살아 있는 영웅의 평균 위치를 따라간다 (웨이브를 깰수록 파티가 앞으로 나아간다).
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            IReadOnlyList<BattleUnit> units = battle.Units;
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (units[i].Team != Team.Hero || !units[i].IsAlive) continue;
+                sum += units[i].Position;
+                count++;
+            }
+
+            if (count > 0)
+            {
+                Vector3 center = sum / count;
+                Vector3 goal = cameraHome + new Vector3(center.x, 0f, center.z);
+                float t = 1f - Mathf.Exp(-cameraFollowSharpness * realDt);
+                cameraFollow = Vector3.Lerp(cameraFollow, goal, t);
+            }
+
+            Vector3 position = cameraFollow;
+
+            // 궁극기 컷인: 시전자 쪽으로 다가갔다가 돌아온다
+            if (zoomTimer > 0f)
+            {
+                zoomTimer -= realDt;
+                float t = 1f - Mathf.Clamp01(zoomTimer / (ultimateSlowDuration + 0.35f));
+                float weight = Mathf.Sin(t * Mathf.PI);
+                Vector3 toTarget = zoomTarget - cameraFollow;
+                Vector3 forward = cameraTransform.forward;
+                Vector3 lateral = toTarget - forward * Vector3.Dot(toTarget, forward);
+                position += (lateral * 0.5f + forward * ultimateZoom) * weight;
+            }
+
+            if (shakeTimer > 0f)
+            {
+                shakeTimer -= realDt;
+                position += Random.insideUnitSphere * (shakeStrength * Mathf.Clamp01(shakeTimer * 5f));
+            }
+
+            cameraRig.position = position;
+        }
+
+        // ───────────────────────── 이벤트 ─────────────────────────
+
+        private void HandleUnitSpawned(BattleUnit unit) => views[unit] = TakeView(unit);
+
+        private void HandleUnitAttacked(BattleUnit attacker, BattleUnit target)
+        {
+            if (views.TryGetValue(attacker, out UnitView view)) view.PlayAttack();
+
+            if (ShowParticles && attacker.AttackRange >= RangedAttackThreshold)
+            {
+                Color color = attacker.Team == Team.Hero ? new Color(1f, 0.95f, 0.6f) : new Color(0.85f, 0.4f, 1f);
+                effects.Projectile(attacker.Position, target.Position, color, projectileSpeed);
+            }
+        }
+
+        private void HandleUnitDamaged(DamageEvent damage)
+        {
+            if (views.TryGetValue(damage.Target, out UnitView view)) view.PlayHit(ShowHitFlash);
+
+            bool heroHit = damage.Target.Team == Team.Hero;
+            BattleOverlay.NumberKind kind = heroHit ? BattleOverlay.NumberKind.HeroDamaged
+                : damage.IsCritical ? BattleOverlay.NumberKind.Critical : BattleOverlay.NumberKind.Damage;
+            if (ShowNumbers) overlay.ShowNumber(damage.Target.Position, damage.Amount, kind);
+
+            Color sparkColor = damage.IsCritical ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.6f, 0.35f);
+            if (ShowParticles) effects.HitSparks(damage.Target.Position, sparkColor, damage.IsCritical);
+
+            // 영웅의 치명타에만 짧게 멈춘다 (매 타격·보스 타격마다 멈추면 끊겨 보인다: 플레이 확인 후 좁힘)
+            if (!heroHit && damage.IsCritical) HitStop();
+            if (heroHit && damage.Attacker != null && damage.Attacker.IsBoss) Shake(0.25f, 0.2f);
+        }
+
+        private void HandleUnitHealed(HealEvent heal)
+        {
+            if (heal.Amount < 0.5f) return;
+            if (ShowNumbers) overlay.ShowNumber(heal.Target.Position, heal.Amount, BattleOverlay.NumberKind.Heal);
+            if (ShowParticles) effects.HealSparkles(heal.Target.Position);
+        }
+
+        private void HandleUnitDied(BattleUnit unit)
+        {
+            if (views.TryGetValue(unit, out UnitView view)) view.PlayDeath();
+            if (unit.Team == Team.Monster && ShowParticles) effects.GoldBurst(unit.Position, unit.IsBoss ? 30 : 6);
+            if (unit.IsBoss) Shake(0.5f, 0.4f);
+        }
+
+        private void HandleUnitEnraged(BattleUnit unit)
+        {
+            if (views.TryGetValue(unit, out UnitView view)) view.PlayEnrage();
+            effects.Ring(unit.Position, new Color(1f, 0.2f, 0.1f), 8f, 24);
+            Shake(0.35f, 0.35f);
+        }
+
+        private void HandleSkillCast(SkillCastEvent cast)
+        {
+            ShowArea(cast);
+            if (views.TryGetValue(cast.Caster, out UnitView view)) view.PlaySkill();
+
+            if (!cast.IsUltimate) return;
+
+            Color color = cast.Caster.Team == Team.Hero ? new Color(0.4f, 0.85f, 1f) : new Color(1f, 0.3f, 0.2f);
+            effects.Ring(cast.Caster.Position, color, 6f, 20);
+            if (!cinematics || slowTimer > 0f) return;
+
+            // 궁극기 컷인: 슬로모션 + 시전자 쪽 줌 + 스킬 이름 배너
+            slowTimer = ultimateSlowDuration;
+            zoomTimer = ultimateSlowDuration + 0.35f;
+            zoomTarget = cameraHome + new Vector3(cast.Caster.Position.x, 0f, cast.Caster.Position.z);
+            overlay.ShowBanner(cast.Caster.Name + " · " + cast.Skill.DisplayName, color);
+        }
+
+        // ───────────────────────── 범위 표시 (풀링) ─────────────────────────
+
+        /// <summary>
+        /// 스킬 범위를 바닥에 그린다. 적의 지연 스킬은 빨간 경고로 그리고, 안쪽이 지연 시간 동안 차오른다 —
+        /// 플레이어가 "언제 저기에 맞는다"를 읽을 수 있어야 보스 패턴이 공정하게 느껴진다.
+        /// </summary>
+        private void ShowArea(in SkillCastEvent cast)
+        {
+            SkillData skill = cast.Skill;
+            bool warning = skill.Delay > 0f && cast.Caster.Team == Team.Monster;
+            Material material = warning ? warningAreaMaterial
+                : skill.Affects == SkillTeam.Enemies ? enemyAreaMaterial : allyAreaMaterial;
+
+            AreaIndicator area;
+            Vector3 position;
+            Quaternion rotation = Quaternion.identity;
+            Vector3 scale;
+
+            switch (skill.Shape)
+            {
+                case AreaShape.Circle:
+                    area = TakeArea(PrimitiveType.Cylinder);
+                    position = cast.Center;
+                    scale = new Vector3(skill.Radius * 2f, 0.01f, skill.Radius * 2f);
+                    break;
+
+                case AreaShape.Line:
+                    area = TakeArea(PrimitiveType.Cube);
+                    rotation = Quaternion.LookRotation(cast.Direction);
+                    position = cast.Origin + cast.Direction * (skill.LineLength * 0.5f);
+                    scale = new Vector3(skill.LineWidth, 0.01f, skill.LineLength);
+                    break;
+
+                default:
+                    BattleUnit anchor = skill.Shape == AreaShape.Single ? cast.PrimaryTarget : cast.Caster;
+                    area = TakeArea(PrimitiveType.Cylinder);
+                    position = anchor.Position;
+                    scale = new Vector3(1.4f, 0.01f, 1.4f);
+                    break;
+            }
+
+            Transform outer = area.Outer.transform;
+            outer.SetPositionAndRotation(position + Vector3.up * 0.02f, rotation);
+            outer.localScale = scale;
+            area.Outer.GetComponent<Renderer>().sharedMaterial = material;
+            area.Outer.SetActive(true);
+
+            area.Delay = warning ? skill.Delay : 0f;
+            area.Timer = 0f;
+            area.Lifetime = skill.Delay + (skill.HitCount - 1) * skill.HitInterval + 0.25f;
+            area.FillAlongLength = skill.Shape == AreaShape.Line;
+            area.Inner.SetActive(warning);
+            if (warning) SetFill(area, 0f);
+
+            activeAreas.Add(area);
+        }
+
+        private void UpdateAreas(float dt)
+        {
+            for (int i = activeAreas.Count - 1; i >= 0; i--)
+            {
+                AreaIndicator area = activeAreas[i];
+                area.Timer += dt;
+                if (area.Timer >= area.Lifetime)
+                {
+                    ReturnArea(i);
+                    continue;
+                }
+
+                if (area.Delay > 0f) SetFill(area, Mathf.Clamp01(area.Timer / area.Delay));
+            }
+        }
+
+        /// <summary>경고 안쪽 채우기. 원은 가운데서 커지고, 직선은 시전자 쪽에서 앞으로 뻗는다.</summary>
+        private static void SetFill(AreaIndicator area, float ratio)
+        {
+            Transform inner = area.Inner.transform;
+            if (area.FillAlongLength)
+            {
+                inner.localScale = new Vector3(1f, 1.5f, ratio);
+                inner.localPosition = new Vector3(0f, 0.5f, -0.5f + ratio * 0.5f);
+            }
+            else
+            {
+                inner.localScale = new Vector3(ratio, 1.5f, ratio);
+                inner.localPosition = new Vector3(0f, 0.5f, 0f);
+            }
+        }
+
+        private AreaIndicator TakeArea(PrimitiveType type)
+        {
+            Stack<AreaIndicator> pool = type == PrimitiveType.Cube ? linePool : circlePool;
+            if (pool.Count > 0) return pool.Pop();
+
+            var area = new AreaIndicator { Type = type, Outer = CreatePrimitive(type, enemyAreaMaterial) };
+            area.Outer.name = "Area";
+            area.Outer.transform.SetParent(fieldRoot, false);
+            area.Inner = CreatePrimitive(type, warningFillMaterial);
+            area.Inner.name = "Fill";
+            area.Inner.transform.SetParent(area.Outer.transform, false);
+            return area;
+        }
+
+        private void ReturnArea(int index)
+        {
+            AreaIndicator area = activeAreas[index];
+            activeAreas.RemoveAt(index);
+            area.Outer.SetActive(false);
+            (area.Type == PrimitiveType.Cube ? linePool : circlePool).Push(area);
+        }
+
+        // ───────────────────────── 유닛 뷰 (풀링) ─────────────────────────
+
+        private static string VisualKey(BattleUnit unit) => unit.IsBoss ? unit.Name + "#boss" : unit.Name;
+
+        private UnitView TakeView(BattleUnit unit)
+        {
+            string key = VisualKey(unit);
+            UnitView view = viewPool.TryGetValue(key, out Stack<UnitView> pool) && pool.Count > 0
+                ? pool.Pop()
+                : CreateView(unit, key);
+
+            view.transform.SetParent(fieldRoot, false);
+            view.Bind(unit, releaseView);
+            return view;
+        }
+
+        private void ReturnView(UnitView view)
+        {
+            if (view.Unit != null) views.Remove(view.Unit);
+            else RemoveByValue(view);
+
+            view.gameObject.SetActive(false);
+            view.transform.SetParent(poolRoot, false);
+
+            if (!viewPool.TryGetValue(view.VisualKey, out Stack<UnitView> pool))
+            {
+                pool = new Stack<UnitView>();
+                viewPool[view.VisualKey] = pool;
+            }
+            if (!pool.Contains(view)) pool.Push(view);
+        }
+
+        private void RemoveByValue(UnitView view)
+        {
+            BattleUnit owner = null;
+            foreach (KeyValuePair<BattleUnit, UnitView> pair in views)
+            {
+                if (pair.Value != view) continue;
+                owner = pair.Key;
+                break;
+            }
+            if (owner != null) views.Remove(owner);
+        }
+
+        /// <summary>풀에 없을 때만: 몸통(모델 또는 캡슐) + 머리 위 체력 바 (+ 궁극기가 있으면 게이지 바).</summary>
+        private UnitView CreateView(BattleUnit unit, string key)
+        {
+            var unitRoot = new GameObject(key);
+            unitRoot.SetActive(false);
+            unitRoot.transform.SetParent(poolRoot, false);
+
+            // 기본 캡슐 반지름이 0.5이므로 전투 판정 반지름에 맞춰 굵기를, 보스는 키도 키운다.
+            float width = unit.BodyRadius / CapsuleRadius;
+            float height;
+            Transform body;
+
+            UnitVisualCatalog.Entry visual = visualCatalog != null ? visualCatalog.Find(unit.Name) : null;
+            if (visual != null)
+            {
+                body = new GameObject("Body").transform;
+                body.SetParent(unitRoot.transform, false);
+                GameObject model = Instantiate(visual.prefab, body);
+                model.transform.localRotation = Quaternion.Euler(0f, visual.yawOffset, 0f);
+                model.transform.localScale = Vector3.one * visual.scale;
+                height = ModelHeight(model) * 0.5f;
+            }
+            else
+            {
+                height = unit.IsBoss ? width * 0.8f : 1f;
+                GameObject capsule = CreatePrimitive(PrimitiveType.Capsule, MaterialFor(unit));
+                capsule.name = "Body";
+                capsule.transform.SetParent(unitRoot.transform, false);
+                capsule.transform.localScale = new Vector3(width, height, width);
+                capsule.transform.localPosition = new Vector3(0f, height, 0f);
+                body = capsule.transform;
+            }
+
+            float barHeight = height * 2f + 0.4f;
+            float barWidth = Mathf.Max(1f, width);
+            Transform hpBar = CreateBar(unitRoot.transform, "HpBar", barHeight, hpBarMaterial, barWidth, out Transform hpFill);
+            Transform gaugeBar = null;
+            Transform gaugeFill = null;
+            if (unit.HasUltimate)
+            {
+                gaugeBar = CreateBar(unitRoot.transform, "UltimateBar", barHeight - 0.15f, gaugeMaterial, barWidth, out gaugeFill);
+            }
+
+            var view = unitRoot.AddComponent<UnitView>();
+            view.Setup(key, body, hpBar, hpFill, gaugeBar, gaugeFill, barWidth, hitFlashMaterial, enragedMaterial);
+            return view;
+        }
+
+        private static float ModelHeight(GameObject model)
+        {
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return 2f;
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            return Mathf.Max(0.5f, bounds.max.y - model.transform.position.y);
+        }
+
+        private static Transform CreateBar(Transform parent, string name, float height, Material material, float width, out Transform fill)
+        {
+            var bar = new GameObject(name).transform;
+            bar.SetParent(parent, false);
+            bar.localPosition = new Vector3(0f, height, 0f);
+
+            GameObject fillObject = CreatePrimitive(PrimitiveType.Cube, material);
+            fillObject.name = "Fill";
+            fillObject.transform.SetParent(bar, false);
+            fillObject.transform.localScale = new Vector3(width, 0.1f, 0.1f);
+            fillObject.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            fill = fillObject.transform;
+            return bar;
+        }
+
+        private static GameObject CreatePrimitive(PrimitiveType type, Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            Destroy(go.GetComponent<Collider>()); // 판정은 전투 코어가 한다
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+
+        /// <summary>같은 이름의 유닛은 같은 색. 처음 보는 이름이면 팀 팔레트에서 다음 색을 준다.</summary>
+        private Material MaterialFor(BattleUnit unit)
+        {
+            if (unitMaterials.TryGetValue(unit.Name, out Material material)) return material;
+
+            Color color;
+            if (unit.IsBoss) color = bossColor;
+            else if (unit.Team == Team.Hero) color = heroColors[heroColorIndex++ % heroColors.Length];
+            else color = monsterColors[monsterColorIndex++ % monsterColors.Length];
+
+            material = CreateMaterial(color, unlit: false);
+            unitMaterials[unit.Name] = material;
+            return material;
+        }
+
+        private Material CreateMaterial(Color color, bool unlit)
+        {
+            Shader shader = unlit ? ShaderOr(unlitShader, UnlitShaderName) : ShaderOr(litShader, LitShaderName);
+            var material = new Material(shader);
+            material.SetColor("_BaseColor", color);
+            ownedMaterials.Add(material);
+            return material;
+        }
+    }
+}

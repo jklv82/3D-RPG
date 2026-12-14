@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4b3570f656e35542b7245335da31155, type: 3}
+  m_Name: StageTable
+  m_EditorClassIdentifier: 
+  stageCount: 20
+  waves:
+  - entries:
+    - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
+      baseCount: 3
+      extraPerStage: 0.3
+  - entries:
+    - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
+      baseCount: 2
+      extraPerStage: 0.25
+    - monster: {fileID: 11400000, guid: a2edb73d1f3ec2c4a8898dab7deb3c01, type: 2}
+      baseCount: 2
+      extraPerStage: 0.2
+  - entries:
+    - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
+      baseCount: 2
+      extraPerStage: 0.25
+    - monster: {fileID: 11400000, guid: a2edb73d1f3ec2c4a8898dab7deb3c01, type: 2}
+      baseCount: 1
+      extraPerStage: 0.2
+    - monster: {fileID: 11400000, guid: 166f976a059f1ad4ebd244c0137da5a5, type: 2}
+      baseCount: 2
+      extraPerStage: 0.2
+  boss: {fileID: 11400000, guid: bb384ebc016e3264bbbfa8c292ebab0e, type: 2}
+  monsterHpGrowth: 0.2
+  monsterAttackGrowth: 0.13
+  bossHpGrowth: 0.18
+  bossAttackGrowth: 0.11
+  baseClearGold: 160
+  clearGoldGrowth: 0.12
+  defeatRewardRatio: 0.4

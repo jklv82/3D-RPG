@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b33e884b3df9fad43b0db254ff0b0193, type: 3}
+  m_Name: EquipmentTable
+  m_EditorClassIdentifier: 
+  grades:
+  - grade: 0
+    label: "\uC77C\uBC18"
+    color: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+    mainMultiplier: 1
+    subMultiplier: 1
+    enhanceCostMultiplier: 1
+    baseWeight: 70
+    weightPerStage: -2.5
+  - grade: 1
+    label: "\uD76C\uADC0"
+    color: {r: 0.35, g: 0.65, b: 1, a: 1}
+    mainMultiplier: 1.5
+    subMultiplier: 1.4
+    enhanceCostMultiplier: 1.5
+    baseWeight: 25
+    weightPerStage: 1.2
+  - grade: 2
+    label: "\uC601\uC6C5"
+    color: {r: 0.75, g: 0.4, b: 1, a: 1}
+    mainMultiplier: 2.2
+    subMultiplier: 1.8
+    enhanceCostMultiplier: 2.2
+    baseWeight: 5
+    weightPerStage: 0.5
+  slots:
+  - slot: 0
+    label: "\uBB34\uAE30"
+    namesByGrade:
+    - "\uB0A1\uC740 \uAC80"
+    - "\uAC15\uCCA0 \uAC80"
+    - "\uC6A9\uB9F9\uC758 \uAC80"
+    mainStat: 1
+    mainBase: 3
+  - slot: 1
+    label: "\uBC29\uC5B4\uAD6C"
+    namesByGrade:
+    - "\uAC00\uC8FD \uAC11\uC637"
+    - "\uC0AC\uC2AC \uAC11\uC637"
+    - "\uC218\uD638\uC790\uC758 \uAC11\uC637"
+    mainStat: 0
+    mainBase: 30
+  subOptions:
+  - label: "\uACF5\uACA9\uB825"
+    stat: 1
+    type: 1
+    min: 0.03
+    max: 0.07
+  - label: "\uCCB4\uB825"
+    stat: 0
+    type: 1
+    min: 0.04
+    max: 0.09
+  - label: "\uBC29\uC5B4\uB825"
+    stat: 2
+    type: 0
+    min: 3
+    max: 8
+  - label: "\uCE58\uBA85\uD0C0 \uD655\uB960"
+    stat: 6
+    type: 0
+    min: 0.02
+    max: 0.05
+  - label: "\uACF5\uACA9 \uC18D\uB3C4"
+    stat: 4
+    type: 1
+    min: -0.03
+    max: -0.07
+  itemLevelGrowth: 0.07
+  enhanceMainBonus: 0.12
+  maxEnhance: 10
+  enhanceBaseCost: 30
+  enhanceCostGrowth: 0.2
+  enhanceCostItemLevelGrowth: 0.08
+  dropChanceOnClear: 0.7

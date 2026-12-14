@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19344ad03a2355447ab9133f8203e460, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: 
+  heroRoster:
+  - {fileID: 11400000, guid: 296809a32aaa3e1408328c6ca986b804, type: 2}
+  - {fileID: 11400000, guid: 9987825c81f6e07428edd315a5ea48a3, type: 2}
+  - {fileID: 11400000, guid: ee0149245a077564bb70dcbcbc9e5c9f, type: 2}
+  - {fileID: 11400000, guid: 6d6cb57d5acd46b4a9655e4f54b6522e, type: 2}
+  stageTable: {fileID: 11400000, guid: 51efa721ed0d87b458948a49a994eafd, type: 2}
+  partySize: 3
+  waveBreakDuration: 1.5
+  battleSpeeds:
+  - 1
+  - 2
+  resultDelay: 1.5
+  levelRules:
+    maxLevel: 40
+    hpGrowth: 0.08
+    attackGrowth: 0.08
+    defenseGrowth: 0.03
+    baseCost: 60
+    costGrowth: 0.075
+  equipmentTable: {fileID: 11400000, guid: c72471aa12a116d4dadf5d33bf3663e7, type: 2}
+  idleReward:
+    maxHours: 8
+    goldPerMinuteRatio: 0.02
+    minMinutes: 1

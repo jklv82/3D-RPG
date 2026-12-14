@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e73c640a78587224cba090b532287bdb, type: 3}
+  m_Name: Warrior
+  m_EditorClassIdentifier: 
+  displayName: "\uC804\uC0AC"
+  role: "\uC55E\uC904 \uD0F1\uCEE4 \xB7 \uC801\uC744 \uB04C\uC5B4\uBAA8\uC740\uB2E4"
+  maxHp: 1000
+  attack: 20
+  defense: 60
+  attackRange: 1.2
+  attackInterval: 1
+  moveSpeed: 3.2
+  critChance: 0.05
+  critMultiplier: 1.5
+  bodyRadius: 0.55
+  preferredRow: 0
+  targetRule: 0
+  skill: {fileID: 11400000, guid: 3f30239ae0e36184b83f9d90fe9648f1, type: 2}
+  ultimate: {fileID: 11400000, guid: fe8d01ab69e5e384ba89c1e0ab72b7f6, type: 2}
+  isBoss: 0
+  boss:
+    patterns: []
+    patternInterval: 4
+    enrageHpRatio: 0.5
+    enrageBuff:
+      id: enrage
+      duration: 9999
+      stackRule: 0
+      maxStacks: 1
+      modifiers: []
+      stun: 0
+      taunt: 0
+    enragedIntervalScale: 0.6
