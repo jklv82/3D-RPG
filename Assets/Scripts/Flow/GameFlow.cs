@@ -24,6 +24,10 @@ namespace SquadLegends.Flow
         [SerializeField] private ResultScreen resultScreen;
         [SerializeField] private BattleView battleView;
 
+        [Header("SDK가 없을 때 쓰는 가짜 광고")]
+        [Tooltip("에디터에서 광고 흐름을 확인할 때: Skipped·Failed로 바꾸면 실패 경로를 볼 수 있다")]
+        [SerializeField] private AdResult fakeAdResult = AdResult.Rewarded;
+
         private LobbyState lobbyState;
         private GrowthState growthState;
         private FormationState formationState;
@@ -44,6 +48,7 @@ namespace SquadLegends.Flow
         public HeroGrowth Growth { get; private set; }
         public Formation Formation { get; private set; }
         public IAnalyticsService Analytics { get; private set; }
+        public IAdService Ads { get; private set; }
 
         /// <summary>장비 드롭용 난수 (전투 난수와 따로 둔다: 전투 재현성에 영향을 주지 않게)</summary>
         public System.Random DropRandom { get; private set; }
@@ -54,7 +59,7 @@ namespace SquadLegends.Flow
             Progress = saveSystem.Load();
             Growth = new HeroGrowth(config, Progress);
             Formation = LoadFormation();
-            Analytics = new DebugAnalyticsService();
+            CreateServices();
             DropRandom = new System.Random(Environment.TickCount);
 
             lobbyState = new LobbyState(this);
@@ -133,6 +138,25 @@ namespace SquadLegends.Flow
             }
 
             Save();
+        }
+
+        /// <summary>
+        /// SDK 구현체 선택. 패키지가 설치되면 asmdef의 versionDefines가 SL_FIREBASE·SL_ADMOB을 켜서 실제 SDK를 쓴다.
+        /// 게임 코드는 인터페이스만 알기 때문에, 이 메서드 밖에서는 어떤 구현인지 모른다.
+        /// </summary>
+        private void CreateServices()
+        {
+#if SL_FIREBASE
+            Analytics = new FirebaseAnalyticsService();
+#else
+            Analytics = new DebugAnalyticsService();
+#endif
+
+#if SL_ADMOB
+            Ads = new AdMobAdService();
+#else
+            Ads = new FakeAdService(this) { SimulatedResult = fakeAdResult };
+#endif
         }
 
         private void ChangeState(IGameState next)

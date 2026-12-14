@@ -86,7 +86,8 @@ namespace SquadLegends.Presentation
         private void Start()
         {
             Application.runInBackground = true; // 에디터 창이 포커스를 잃어도 측정이 멈추지 않게
-            if (uncapFrameRate)
+            // 기기에서는 "60fps를 유지하는가"가 기준이라 항상 60으로 고정한다 (PC에서는 여유를 보려고 해제)
+            if (uncapFrameRate && !Application.isMobilePlatform)
             {
                 QualitySettings.vSyncCount = 0;
                 Application.targetFrameRate = -1;

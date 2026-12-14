@@ -25,6 +25,10 @@ namespace SquadLegends.Services
         public const string EquipmentDrop = "equipment_drop";
         public const string EquipmentEnhance = "equipment_enhance";
         public const string IdleRewardClaim = "idle_reward_claim";
+        public const string AdRewardStart = "ad_reward_start";
+        public const string AdRewardEnd = "ad_reward_end";
+
+        public const string ParamPlacement = "placement";
 
         public const string ParamLevel = "level";
         public const string ParamGold = "gold";

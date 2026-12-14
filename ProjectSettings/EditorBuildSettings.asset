@@ -11,9 +11,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/BattlePrototype.unity
     guid: 8d7a4ccca3bc37e448f3fa903eaf8793
-  - enabled: 1
-    path: Assets/Scenes/Benchmark.unity
-    guid: 47f4c1c15466d0549a7405282058988e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -4,6 +4,7 @@ using SquadLegends.Battle;
 using SquadLegends.Battle.Stages;
 using SquadLegends.Meta;
 using SquadLegends.Services;
+using SquadLegends.UI;
 using UnityEngine;
 
 namespace SquadLegends.Flow
@@ -305,8 +306,13 @@ namespace SquadLegends.Flow
 
     internal sealed class ResultState : IGameState
     {
+        private const string AdPlacement = "result_double";
+        private const int AdRewardMultiplier = 2;
+
         private readonly GameFlow flow;
         private StageResult result;
+        private AdRewardOffer adOffer;
+        private AdButtonState shownAdState;
 
         public ResultState(GameFlow flow) => this.flow = flow;
 
@@ -316,12 +322,69 @@ namespace SquadLegends.Flow
         {
             int stageCount = flow.Config.StageTable.StageCount;
             bool hasNext = result.StageNumber < stageCount;
-            flow.ResultScreen.Show(result, flow.Config.EquipmentTable, hasNext, GoNext, Retry, flow.GoToLobby);
+            adOffer = new AdRewardOffer(result.Gold, AdRewardMultiplier);
+            flow.ResultScreen.Show(result, flow.Config.EquipmentTable, hasNext, GoNext, Retry, flow.GoToLobby,
+                WatchAd, adOffer.BonusGold);
+            shownAdState = AdButtonState.Hidden;
+            RefreshAdButton();
         }
 
-        public void Tick(float deltaTime) { }
+        /// <summary>광고 준비 상태는 SDK가 비동기로 바꾸므로 매 프레임 확인하고, 바뀔 때만 화면에 알린다.</summary>
+        public void Tick(float deltaTime) => RefreshAdButton();
 
-        public void Exit() => flow.ResultScreen.Hide();
+        public void Exit()
+        {
+            adOffer = null; // 광고를 보는 중에 나가도 보상은 지급하되, 사라진 화면은 건드리지 않게
+            flow.ResultScreen.Hide();
+        }
+
+        private void RefreshAdButton()
+        {
+            AdButtonState state =
+                adOffer.IsClaimed ? AdButtonState.Claimed :
+                !adOffer.IsAvailable ? AdButtonState.Hidden :
+                adOffer.InProgress ? AdButtonState.Watching :
+                flow.Ads.IsRewardedReady ? AdButtonState.Ready : AdButtonState.Loading;
+
+            if (state == shownAdState) return;
+            shownAdState = state;
+            flow.ResultScreen.SetAdButton(state);
+        }
+
+        private void WatchAd()
+        {
+            AdRewardOffer offer = adOffer;
+            if (offer == null || !offer.TryBegin()) return;
+
+            flow.Analytics.LogEvent(AnalyticsEvents.AdRewardStart, new Dictionary<string, object>
+            {
+                { AnalyticsEvents.ParamPlacement, AdPlacement },
+                { AnalyticsEvents.ParamStage, result.StageNumber }
+            });
+            RefreshAdButton();
+            flow.Ads.ShowRewarded(AdPlacement, adResult => OnAdFinished(offer, adResult));
+        }
+
+        private void OnAdFinished(AdRewardOffer offer, AdResult adResult)
+        {
+            int bonus = offer.Complete(adResult);
+            flow.Analytics.LogEvent(AnalyticsEvents.AdRewardEnd, new Dictionary<string, object>
+            {
+                { AnalyticsEvents.ParamPlacement, AdPlacement },
+                { AnalyticsEvents.ParamResult, adResult.ToString().ToLowerInvariant() },
+                { AnalyticsEvents.ParamGold, bonus }
+            });
+
+            if (bonus > 0)
+            {
+                flow.Progress.AddGold(bonus);
+                flow.Save(); // 광고를 본 직후 앱이 꺼져도 보상이 남게
+            }
+
+            if (offer != adOffer) return; // 이미 다른 화면으로 넘어감
+            if (bonus > 0) flow.ResultScreen.PlayBonusGold(offer.BaseGold, offer.BaseGold + bonus);
+            RefreshAdButton();
+        }
 
         private void GoNext()
         {

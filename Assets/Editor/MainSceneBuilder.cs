@@ -149,7 +149,7 @@ namespace SquadLegends.Editor
 
         private static LobbyScreen BuildLobby(Transform canvas)
         {
-            RectTransform root = FullPanel(canvas, "LobbyScreen", PanelColor);
+            RectTransform root = FullPanel(canvas, "LobbyScreen", PanelColor, safeArea: true);
 
             Label(root, "Title", "스쿼드 레전드", 96, Top, new Vector2(0f, -320f), new Vector2(1000f, 160f), color: GlowColor);
             Label(root, "Subtitle", "3D 파티 자동전투 RPG", 40, Top, new Vector2(0f, -440f), new Vector2(1000f, 70f));
@@ -198,7 +198,7 @@ namespace SquadLegends.Editor
 
         private static GrowthScreen BuildGrowth(Transform canvas)
         {
-            RectTransform root = FullPanel(canvas, "GrowthScreen", PanelColor);
+            RectTransform root = FullPanel(canvas, "GrowthScreen", PanelColor, safeArea: true);
 
             Label(root, "Title", "영웅 성장", 60, Top, new Vector2(-200f, -90f), new Vector2(600f, 100f));
             Text gold = Label(root, "GoldText", "골드 0", 44, Top, new Vector2(300f, -90f), new Vector2(420f, 80f), TextAnchor.MiddleRight, GlowColor);
@@ -341,7 +341,7 @@ namespace SquadLegends.Editor
 
         private static FormationScreen BuildFormation(Transform canvas)
         {
-            RectTransform root = FullPanel(canvas, "FormationScreen", PanelColor);
+            RectTransform root = FullPanel(canvas, "FormationScreen", PanelColor, safeArea: true);
 
             Text title = Label(root, "Title", "편성", 60, Top, new Vector2(0f, -110f), new Vector2(1000f, 100f));
 
@@ -397,6 +397,7 @@ namespace SquadLegends.Editor
         {
             RectTransform root = NewRect("BattleHud", canvas);
             Stretch(root);
+            root.gameObject.AddComponent<SafeArea>(); // HUD는 배경이 없어 전장이 노치 옆까지 보인다
 
             Text wave = Label(root, "WaveText", "웨이브 1 / 4", 40, TopLeft, new Vector2(420f, -70f), new Vector2(780f, 70f), TextAnchor.MiddleLeft);
             Button speed = MakeButton(root, "SpeedButton", "1×", TopRight, new Vector2(-110f, -70f), new Vector2(170f, 100f), 44, SubButtonColor, out Text speedText);
@@ -464,7 +465,7 @@ namespace SquadLegends.Editor
 
         private static ResultScreen BuildResult(Transform canvas)
         {
-            RectTransform root = FullPanel(canvas, "ResultScreen", new Color(0.05f, 0.05f, 0.08f, 0.85f));
+            RectTransform root = FullPanel(canvas, "ResultScreen", new Color(0.05f, 0.05f, 0.08f, 0.85f), safeArea: true);
 
             Text title = Label(root, "Title", "승리!", 140, Center, new Vector2(0f, 560f), new Vector2(1000f, 200f));
             Text detail = Label(root, "Detail", "", 38, Center, new Vector2(0f, 400f), new Vector2(1000f, 70f));
@@ -476,8 +477,8 @@ namespace SquadLegends.Editor
             Button next = MakeButton(root, "NextButton", "다음 스테이지", Center, new Vector2(0f, -80f), new Vector2(660f, 160f), 52, ButtonColor, out _);
             Button retry = MakeButton(root, "RetryButton", "다시 도전", Center, new Vector2(0f, -270f), new Vector2(660f, 150f), 48, SubButtonColor, out _);
             Button lobby = MakeButton(root, "LobbyButton", "로비", Center, new Vector2(0f, -450f), new Vector2(660f, 150f), 48, SubButtonColor, out _);
-            Button ad = MakeButton(root, "AdButton", "광고 보고 보상 2배 (준비 중)", Center, new Vector2(0f, -640f), new Vector2(660f, 120f), 34,
-                new Color(0.3f, 0.3f, 0.3f), out _);
+            Button ad = MakeButton(root, "AdButton", "광고 보고 보상 2배", Center, new Vector2(0f, -640f), new Vector2(660f, 120f), 34,
+                new Color(0.3f, 0.3f, 0.3f), out Text adText);
 
             var screen = root.gameObject.AddComponent<ResultScreen>();
             SetRef(screen, "titleText", title);
@@ -490,6 +491,7 @@ namespace SquadLegends.Editor
             SetRef(screen, "retryButton", retry);
             SetRef(screen, "lobbyButton", lobby);
             SetRef(screen, "adButton", ad);
+            SetRef(screen, "adText", adText);
             return screen;
         }
 
@@ -520,11 +522,15 @@ namespace SquadLegends.Editor
             rect.offsetMax = new Vector2(-inset, -inset);
         }
 
-        private static RectTransform FullPanel(Transform parent, string name, Color color)
+        /// <param name="safeArea">최상위 화면만 true: 내용은 안전 영역 안에, 배경은 화면 전체에 (중첩 패널은 부모가 이미 안전 영역)</param>
+        private static RectTransform FullPanel(Transform parent, string name, Color color, bool safeArea = false)
         {
             RectTransform rect = NewRect(name, parent);
             Stretch(rect);
-            rect.gameObject.AddComponent<Image>().color = color;
+            RectTransform background = NewRect("Background", rect);
+            Stretch(background);
+            background.gameObject.AddComponent<Image>().color = color;
+            if (safeArea) SetRef(rect.gameObject.AddComponent<SafeArea>(), "fullScreenBackground", background);
             return rect;
         }
 

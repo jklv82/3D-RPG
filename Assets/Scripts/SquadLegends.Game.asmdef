@@ -13,6 +13,17 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.analytics",
+            "expression": "",
+            "define": "SL_FIREBASE"
+        },
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "SL_ADMOB"
+        }
+    ],
     "noEngineReferences": false
 }

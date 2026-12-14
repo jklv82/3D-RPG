@@ -45,3 +45,6 @@ GoogleService-Info.plist
 .claude/
 .DS_Store
 Thumbs.db
+
+# Android build temp (Gradle/CMake)
+/.utmp/
