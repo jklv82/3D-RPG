@@ -50,7 +50,7 @@ namespace SquadLegends.Presentation
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // 게임 UI와 같은 배율
             return go.AddComponent<BattleOverlay>();
         }
 

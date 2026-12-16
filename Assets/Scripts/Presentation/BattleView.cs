@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using SquadLegends.Battle;
 using SquadLegends.Battle.Skills;
 using UnityEngine;
@@ -27,6 +27,11 @@ namespace SquadLegends.Presentation
         [SerializeField] private Shader litShader;
         [SerializeField] private Shader unlitShader;
         [SerializeField] private Shader particleShader;
+
+        [Header("기본 도형 메시 (에디터가 자동으로 채움)")]
+        [SerializeField] private Mesh capsuleMesh;
+        [SerializeField] private Mesh cubeMesh;
+        [SerializeField] private Mesh cylinderMesh;
 
         [Header("모델 (비우면 모두 캡슐)")]
         [SerializeField] private UnitVisualCatalog visualCatalog;
@@ -58,6 +63,10 @@ namespace SquadLegends.Presentation
         [Tooltip("적의 지연 스킬(보스 패턴) 경고 범위: 바깥(어두움)과 차오르는 안쪽(밝음)")]
         [SerializeField] private Color warningAreaColor = new Color(0.45f, 0.03f, 0.03f);
         [SerializeField] private Color warningFillColor = new Color(1f, 0.15f, 0.1f);
+        [Tooltip("스킬 범위의 불투명도. 바닥과 유닛이 비쳐 보여야 전장을 읽을 수 있다")]
+        [SerializeField, Range(0.1f, 1f)] private float areaOpacity = 0.35f;
+        [Tooltip("적의 경고 범위는 놓치면 안 되므로 더 진하게")]
+        [SerializeField, Range(0.1f, 1f)] private float warningOpacity = 0.6f;
 
         private sealed class AreaIndicator
         {
@@ -119,10 +128,11 @@ namespace SquadLegends.Presentation
             // 같은 종류는 머티리얼 하나를 공유한다 (SRP Batcher가 묶을 수 있게, 유닛마다 복제하지 않는다).
             hpBarMaterial = CreateMaterial(hpBarColor, unlit: true);
             gaugeMaterial = CreateMaterial(gaugeColor, unlit: true);
-            enemyAreaMaterial = CreateMaterial(enemyAreaColor, unlit: true);
-            allyAreaMaterial = CreateMaterial(allyAreaColor, unlit: true);
-            warningAreaMaterial = CreateMaterial(warningAreaColor, unlit: true);
-            warningFillMaterial = CreateMaterial(warningFillColor, unlit: true);
+            enemyAreaMaterial = CreateAreaMaterial(enemyAreaColor, areaOpacity);
+            allyAreaMaterial = CreateAreaMaterial(allyAreaColor, areaOpacity);
+            warningAreaMaterial = CreateAreaMaterial(warningAreaColor, warningOpacity);
+            warningFillMaterial = CreateAreaMaterial(warningFillColor, warningOpacity);
+            warningFillMaterial.renderQueue++; // 차오르는 안쪽은 항상 바깥 범위 위에 그린다
             hitFlashMaterial = CreateMaterial(Color.white, unlit: true);
             enragedMaterial = CreateMaterial(new Color(1f, 0.25f, 0.2f), unlit: false);
 
@@ -159,6 +169,10 @@ namespace SquadLegends.Presentation
             if (litShader == null) litShader = Shader.Find(LitShaderName);
             if (unlitShader == null) unlitShader = Shader.Find(UnlitShaderName);
             if (particleShader == null) particleShader = Shader.Find(ParticleShaderName);
+            // "Capsule.fbx"·"Cylinder.fbx"는 크기가 2배인 옛 메시다. CreatePrimitive와 같은 것은 "New-"가 붙은 쪽.
+            if (capsuleMesh == null) capsuleMesh = Resources.GetBuiltinResource<Mesh>("New-Capsule.fbx");
+            if (cubeMesh == null) cubeMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            if (cylinderMesh == null) cylinderMesh = Resources.GetBuiltinResource<Mesh>("New-Cylinder.fbx");
         }
 #endif
 
@@ -586,7 +600,7 @@ namespace SquadLegends.Presentation
             return Mathf.Max(0.5f, bounds.max.y - model.transform.position.y);
         }
 
-        private static Transform CreateBar(Transform parent, string name, float height, Material material, float width, out Transform fill)
+        private Transform CreateBar(Transform parent, string name, float height, Material material, float width, out Transform fill)
         {
             var bar = new GameObject(name).transform;
             bar.SetParent(parent, false);
@@ -601,11 +615,16 @@ namespace SquadLegends.Presentation
             return bar;
         }
 
-        private static GameObject CreatePrimitive(PrimitiveType type, Material material)
+        /// <summary>
+        /// 그리기만 하는 도형. GameObject.CreatePrimitive는 쓰지 않는다: Collider를 같이 붙이려는데, 판정을 전투 코어가 하는
+        /// 이 게임은 빌드에서 Collider 코드가 제거되어(엔진 코드 스트리핑) 만들 때마다 오류가 남는다 (실제 기기에서 확인).
+        /// </summary>
+        private GameObject CreatePrimitive(PrimitiveType type, Material material)
         {
-            GameObject go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>()); // 판정은 전투 코어가 한다
-            go.GetComponent<Renderer>().sharedMaterial = material;
+            var go = new GameObject(type.ToString());
+            go.AddComponent<MeshFilter>().sharedMesh =
+                type == PrimitiveType.Capsule ? capsuleMesh : type == PrimitiveType.Cube ? cubeMesh : cylinderMesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
 
@@ -630,6 +649,20 @@ namespace SquadLegends.Presentation
             var material = new Material(shader);
             material.SetColor("_BaseColor", color);
             ownedMaterials.Add(material);
+            return material;
+        }
+
+        /// <summary>바닥에 까는 반투명 머티리얼. URP Unlit은 _Surface 값과 블렌드 설정만으로 반투명이 되어 키워드(셰이더 변형)가 필요 없다.</summary>
+        private Material CreateAreaMaterial(Color color, float opacity)
+        {
+            color.a = opacity;
+            Material material = CreateMaterial(color, unlit: true);
+            material.SetFloat("_Surface", 1f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             return material;
         }
     }

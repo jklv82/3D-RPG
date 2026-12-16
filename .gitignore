@@ -36,6 +36,11 @@ crashlytics-build.properties
 # Firebase / SDK secrets (do not commit)
 google-services.json
 GoogleService-Info.plist
+google-services.json.meta
+GoogleService-Info.plist.meta
+# Firebase가 설정 파일에서 만들어 내는 파일 (API 키 포함)
+google-services-desktop.json*
+/Assets/Plugins/Android/FirebaseApp.androidlib/
 
 # Dev screenshots
 /Assets/Screenshots/

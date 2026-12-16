@@ -27,6 +27,22 @@
       },
       "url": "https://package.openupm.com"
     },
+    "com.google.firebase.analytics": {
+      "version": "file:Firebase/com.google.firebase.analytics-14.2.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "14.2.0"
+      }
+    },
+    "com.google.firebase.app": {
+      "version": "file:Firebase/com.google.firebase.app-14.2.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.unity.external-dependency-manager": "2.1.1"
+      }
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.11",
       "depth": 0,

@@ -26,7 +26,9 @@ namespace SquadLegends.Flow
 
         [Header("SDK가 없을 때 쓰는 가짜 광고")]
         [Tooltip("에디터에서 광고 흐름을 확인할 때: Skipped·Failed로 바꾸면 실패 경로를 볼 수 있다")]
+#pragma warning disable CS0414 // AdMob SDK가 설치되면(SL_ADMOB) 쓰이지 않지만, SDK를 빼도 설정이 남도록 필드는 유지
         [SerializeField] private AdResult fakeAdResult = AdResult.Rewarded;
+#pragma warning restore CS0414
 
         private LobbyState lobbyState;
         private GrowthState growthState;

@@ -1,4 +1,4 @@
-﻿using SquadLegends.Flow;
+using SquadLegends.Flow;
 using SquadLegends.Meta;
 using SquadLegends.Presentation;
 using SquadLegends.UI;
@@ -133,7 +133,8 @@ namespace SquadLegends.Editor
             var scaler = canvasObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
+            // Expand: 기준 화면(1080×1920)이 항상 다 들어온다. 길쭉한 폰(예: 1080×2520)에서도 좌우가 잘리지 않는다.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             canvasObject.AddComponent<GraphicRaycaster>();
             return canvasObject.transform;
         }
@@ -399,9 +400,9 @@ namespace SquadLegends.Editor
             Stretch(root);
             root.gameObject.AddComponent<SafeArea>(); // HUD는 배경이 없어 전장이 노치 옆까지 보인다
 
-            Text wave = Label(root, "WaveText", "웨이브 1 / 4", 40, TopLeft, new Vector2(420f, -70f), new Vector2(780f, 70f), TextAnchor.MiddleLeft);
+            Text wave = Label(root, "WaveText", "웨이브 1 / 4", 40, TopLeft, new Vector2(285f, -70f), new Vector2(510f, 70f), TextAnchor.MiddleLeft);
             Button speed = MakeButton(root, "SpeedButton", "1×", TopRight, new Vector2(-110f, -70f), new Vector2(170f, 100f), 44, SubButtonColor, out Text speedText);
-            Button auto = MakeButton(root, "AutoButton", "자동 궁극기 OFF", TopRight, new Vector2(-400f, -70f), new Vector2(380f, 100f), 32, SubButtonColor, out Text autoText);
+            Button auto = MakeButton(root, "AutoButton", "자동 궁극기 OFF", TopRight, new Vector2(-365f, -70f), new Vector2(320f, 100f), 32, SubButtonColor, out Text autoText);
 
             RectTransform bossPanel = NewRect("BossPanel", root);
             Place(bossPanel, Top, new Vector2(0f, -200f), new Vector2(940f, 110f));
@@ -528,7 +529,8 @@ namespace SquadLegends.Editor
             RectTransform rect = NewRect(name, parent);
             Stretch(rect);
             RectTransform background = NewRect("Background", rect);
-            Stretch(background);
+            // 안전 영역 안에 놓인 팝업은 배경을 넉넉히 넓혀 노치 옆까지 덮는다
+            Stretch(background, safeArea ? 0f : -400f);
             background.gameObject.AddComponent<Image>().color = color;
             if (safeArea) SetRef(rect.gameObject.AddComponent<SafeArea>(), "fullScreenBackground", background);
             return rect;

@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -57,9 +59,28 @@ namespace SquadLegends.Editor
         [MenuItem("Squad Legends/Android/4. AAB 빌드 (스토어 제출 형식)")]
         public static void BuildAab() => Build(new[] { MainScene }, "SquadLegends.aab", appBundle: true, development: false);
 
+        /// <summary>
+        /// 빌드 중 Android 라이브러리 재정리를 건너뛴다. 이 단계(ResolveSync)에서 빌드가 끝없이 멈춘 적이 두 번 있고,
+        /// 결과(mainTemplate.gradle 등)는 이미 프로젝트에 저장돼 있어 매번 할 필요가 없다.
+        /// 프로젝트 설정 파일만 고치면 도구가 다시 켜므로 빌드할 때마다 끈다. 내부 API라 리플렉션으로 접근한다.
+        /// SDK 패키지를 바꾸면 Assets > External Dependency Manager > Android Resolver > Force Resolve를 직접 실행한다.
+        /// </summary>
+        private static void SkipDependencyResolveOnBuild()
+        {
+            PropertyInfo property = Type.GetType("GooglePlayServices.SettingsDialog, Google.JarResolver")?.GetProperty(
+                "AutoResolveOnBuild", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (property == null)
+            {
+                Debug.LogWarning("[Android] 의존성 재정리 설정을 찾지 못했다 (패키지 버전 변경?). 빌드가 멈추면 이 부분을 확인한다.");
+                return;
+            }
+            property.SetValue(null, false);
+        }
+
         private static void Build(string[] scenes, string fileName, bool appBundle, bool development)
         {
             ApplySettings();
+            SkipDependencyResolveOnBuild();
             Directory.CreateDirectory(OutputFolder);
             EditorUserBuildSettings.buildAppBundle = appBundle;
 

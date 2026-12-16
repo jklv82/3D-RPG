@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using SquadLegends.Battle;
 using SquadLegends.Battle.Stages;
@@ -176,6 +176,7 @@ namespace SquadLegends.Flow
 
         public void Enter()
         {
+            Screen.sleepTimeout = SleepTimeout.NeverSleep; // 자동전투는 터치가 없어도 화면이 꺼지면 안 된다
             int stageNumber = flow.Progress.CurrentStage;
             StageDefinition definition = flow.Config.StageTable.Build(stageNumber);
             stage = new StageBattle(definition, flow.Formation.ToSpawnSpecs(flow.Growth.StatsOf), Random.Range(0, int.MaxValue),
@@ -214,6 +215,7 @@ namespace SquadLegends.Flow
 
         public void Exit()
         {
+            Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (stage != null) stage.Battle.Events.SkillCast -= HandleSkillCast;
             stage = null;
             flow.BattleHud.Hide();

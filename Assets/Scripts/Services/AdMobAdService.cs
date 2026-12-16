@@ -1,6 +1,7 @@
 #if SL_ADMOB
 using System;
 using GoogleMobileAds.Api;
+using GoogleMobileAds.Common;
 using UnityEngine;
 
 namespace SquadLegends.Services
@@ -22,14 +23,16 @@ namespace SquadLegends.Services
 
         public AdMobAdService()
         {
-            // SDK 콜백을 Unity 메인 스레드에서 받는다 (UI·저장을 바로 만질 수 있게)
-            MobileAds.RaiseAdEventsOnUnityMainThread = true;
-            MobileAds.Initialize(_ =>
+            // SDK 콜백은 다른 스레드에서 올 수 있다. 모든 콜백을 OnMain으로 감싸 Unity 메인 스레드에서 처리한다 (UI·저장을 바로 만질 수 있게)
+            MobileAdsEventExecutor.Initialize();
+            MobileAds.Initialize(_ => OnMain(() =>
             {
                 initialized = true;
                 Load();
-            });
+            }));
         }
+
+        private static void OnMain(Action action) => MobileAdsEventExecutor.ExecuteInUpdate(action);
 
         private static string UnitId =>
             Application.platform == RuntimePlatform.IPhonePlayer ? IosRewardedTestUnit : AndroidRewardedTestUnit;
@@ -67,13 +70,14 @@ namespace SquadLegends.Services
                 Load();
             }
 
-            ad.OnAdFullScreenContentClosed += () => Finish(earned ? AdResult.Rewarded : AdResult.Skipped);
-            ad.OnAdFullScreenContentFailed += error =>
+            ad.OnAdFullScreenContentClosed += () => OnMain(() => Finish(earned ? AdResult.Rewarded : AdResult.Skipped));
+            ad.OnAdFullScreenContentFailed += error => OnMain(() =>
             {
                 Debug.LogWarning($"[Ads] 광고 표시 실패: {error.GetMessage()}");
                 Finish(AdResult.Failed);
-            };
-            ad.Show(_ => earned = true);
+            });
+            // 보상 콜백은 닫힘 콜백보다 먼저 온다. 둘 다 메인 스레드 큐로 넣어 순서를 지킨다
+            ad.Show(_ => OnMain(() => earned = true));
         }
 
         private void Load()
@@ -81,7 +85,7 @@ namespace SquadLegends.Services
             if (!initialized || loading || loaded != null) return;
 
             loading = true;
-            RewardedAd.Load(UnitId, new AdRequest(), (ad, error) =>
+            RewardedAd.Load(UnitId, new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loading = false;
                 if (error != null || ad == null)
@@ -90,7 +94,7 @@ namespace SquadLegends.Services
                     return;
                 }
                 loaded = ad;
-            });
+            }));
         }
     }
 }

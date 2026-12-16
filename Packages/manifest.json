@@ -1,6 +1,8 @@
 {
   "dependencies": {
     "com.google.ads.mobile": "11.7.0",
+    "com.google.firebase.analytics": "file:Firebase/com.google.firebase.analytics-14.2.0.tgz",
+    "com.google.firebase.app": "file:Firebase/com.google.firebase.app-14.2.0.tgz",
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main",
     "com.unity.ai.navigation": "2.0.11",
     "com.unity.collab-proxy": "2.11.3",
