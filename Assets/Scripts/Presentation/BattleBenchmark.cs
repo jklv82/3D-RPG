@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 using SquadLegends.Battle;
@@ -63,6 +63,13 @@ namespace SquadLegends.Presentation
         private readonly ProfilerRecorder[] sectionRecorders = new ProfilerRecorder[5];
         private readonly double[] sectionTotals = new double[5];
 
+        private const int DefaultMobileFps = 60;
+        private readonly FrameTiming[] frameTiming = new FrameTiming[1];
+        private double cpuMsTotal;
+        private double gpuMsTotal;
+        private int timedFrames;
+        private int lateFrames;
+
         public bool IsDone { get; private set; }
         public string Report { get; private set; } = "";
 
@@ -86,7 +93,8 @@ namespace SquadLegends.Presentation
         private void Start()
         {
             Application.runInBackground = true; // 에디터 창이 포커스를 잃어도 측정이 멈추지 않게
-            // 기기에서는 "60fps를 유지하는가"가 기준이라 항상 60으로 고정한다 (PC에서는 여유를 보려고 해제)
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            // 기기에서는 "60fps를 유지하는가"가 기준이라 60으로 고정한다 (PC에서는 여유를 보려고 해제)
             if (uncapFrameRate && !Application.isMobilePlatform)
             {
                 QualitySettings.vSyncCount = 0;
@@ -94,7 +102,7 @@ namespace SquadLegends.Presentation
             }
             else
             {
-                Application.targetFrameRate = 60;
+                Application.targetFrameRate = RequestedMobileFps();
             }
 
             random = new System.Random(seed);
@@ -132,6 +140,21 @@ namespace SquadLegends.Presentation
             for (int i = 0; i < monsterCount; i++) SpawnMonster();
         }
 
+        /// <summary>기기에서 여유를 볼 때: adb shell am start -n (패키지)/com.unity3d.player.UnityPlayerGameActivity --ei fps 120</summary>
+        private static int RequestedMobileFps()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+            using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
+            {
+                return intent.Call<int>("getIntExtra", "fps", DefaultMobileFps);
+            }
+#else
+            return DefaultMobileFps;
+#endif
+        }
+
         private void HandleUnitDied(BattleUnit unit)
         {
             if (unit.Team != Team.Monster) return;
@@ -164,8 +187,18 @@ namespace SquadLegends.Presentation
                 SpawnMonster();
             }
 
+            FrameTimingManager.CaptureFrameTimings();
             elapsed += Time.unscaledDeltaTime;
             if (elapsed < warmupSeconds) return;
+
+            if (FrameTimingManager.GetLatestTimings(1, frameTiming) > 0)
+            {
+                cpuMsTotal += frameTiming[0].cpuMainThreadFrameTime;
+                gpuMsTotal += frameTiming[0].gpuFrameTime;
+                timedFrames++;
+            }
+            // 목표보다 반 프레임 넘게 늦으면 화면 갱신을 한 번 놓친 것으로 본다 (60fps면 25ms)
+            if (Application.targetFrameRate > 0 && Time.unscaledDeltaTime > 1.5f / Application.targetFrameRate) lateFrames++;
 
             frameMs.Add(Time.unscaledDeltaTime * 1000f);
             tickMsTotal += tickWatch.Elapsed.TotalMilliseconds;
@@ -194,6 +227,14 @@ namespace SquadLegends.Presentation
             var text = new StringBuilder();
             text.AppendLine($"[벤치마크] 몬스터 {monsterCount}마리 유지 · {measureSeconds:0}초 · {measuredFrames}프레임 · 화면 {(drawBattle ? "그림" : "안 그림")} {effectsLabel} · {SystemInfo.deviceModel}");
             text.AppendLine($"프레임 중앙값 {Percentile(0.5f):0.00}ms ({1000f / Percentile(0.5f):0}fps) · 평균 {average:0.00}ms · 95% {Percentile(0.95f):0.00}ms · 99% {Percentile(0.99f):0.00}ms");
+            if (Application.targetFrameRate > 0)
+            {
+                text.AppendLine($"목표 {Application.targetFrameRate}fps · 놓친 프레임 {lateFrames}/{measuredFrames} ({100f * lateFrames / measuredFrames:0.00}%)");
+            }
+            if (timedFrames > 0)
+            {
+                text.AppendLine($"CPU 메인 스레드 {cpuMsTotal / timedFrames:0.00}ms · GPU {gpuMsTotal / timedFrames:0.00}ms · 화면 {Screen.width}×{Screen.height}");
+            }
             text.AppendLine($"전투 로직 평균 {tickMsTotal / measuredFrames:0.000}ms/프레임");
             text.AppendLine($"GC 할당 평균 {gcBytesTotal / (double)measuredFrames / 1024.0:0.00}KB/프레임 · 배치 평균 {batchesTotal / (double)measuredFrames:0}");
             text.AppendLine($"처치 {deaths}마리 · 유닛 목록 최대 {maxUnitsInList}개");

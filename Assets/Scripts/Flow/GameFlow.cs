@@ -57,6 +57,9 @@ namespace SquadLegends.Flow
 
         private void Awake()
         {
+            // 모바일의 기본값은 30fps다. 정하지 않으면 성능이 남아도 30으로 돈다 (실제 기기에서 확인).
+            if (Application.isMobilePlatform) Application.targetFrameRate = 60;
+
             saveSystem = new SaveSystem(FileSaveStorage.Default());
             Progress = saveSystem.Load();
             Growth = new HeroGrowth(config, Progress);
