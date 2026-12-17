@@ -57,8 +57,11 @@ namespace SquadLegends.Flow
 
         private void Awake()
         {
-            // 모바일의 기본값은 30fps다. 정하지 않으면 성능이 남아도 30으로 돈다 (실제 기기에서 확인).
-            if (Application.isMobilePlatform) Application.targetFrameRate = 60;
+            // 모바일의 기본값은 30fps라 정하지 않으면 성능이 남아도 30으로 돈다 (실제 기기에서 확인). PC는 반대로 무제한이라 같이 맞춘다.
+            Application.targetFrameRate = 60;
+#if UNITY_STANDALONE && !UNITY_EDITOR
+            UsePortraitWindow();
+#endif
 
             saveSystem = new SaveSystem(FileSaveStorage.Default());
             Progress = saveSystem.Load();
@@ -148,21 +151,32 @@ namespace SquadLegends.Flow
         /// <summary>
         /// SDK 구현체 선택. 패키지가 설치되면 asmdef의 versionDefines가 SL_FIREBASE·SL_ADMOB을 켜서 실제 SDK를 쓴다.
         /// 게임 코드는 인터페이스만 알기 때문에, 이 메서드 밖에서는 어떤 구현인지 모른다.
+        /// PC 빌드에는 패키지가 있어도 SDK를 쓰지 않는다: AdMob은 PC를 지원하지 않아 초기화에서 예외가 나고 게임이 시작되지 않는다.
         /// </summary>
         private void CreateServices()
         {
-#if SL_FIREBASE
+#if SL_FIREBASE && (UNITY_ANDROID || UNITY_IOS)
             Analytics = new FirebaseAnalyticsService();
 #else
             Analytics = new DebugAnalyticsService();
 #endif
 
-#if SL_ADMOB
+#if SL_ADMOB && (UNITY_ANDROID || UNITY_IOS)
             Ads = new AdMobAdService();
 #else
             Ads = new FakeAdService(this) { SimulatedResult = fakeAdResult };
 #endif
         }
+
+#if UNITY_STANDALONE && !UNITY_EDITOR
+        /// <summary>PC에서는 세로 화면용 UI가 그대로 보이게 9:16 창으로 띄운다. 크기는 모니터 높이에 맞춘다.</summary>
+        private static void UsePortraitWindow()
+        {
+            const float screenHeightRatio = 0.85f; // 제목 표시줄과 작업 표시줄 자리를 남긴다
+            int height = Mathf.RoundToInt(Screen.currentResolution.height * screenHeightRatio);
+            Screen.SetResolution(Mathf.RoundToInt(height * 9f / 16f), height, FullScreenMode.Windowed);
+        }
+#endif
 
         private void ChangeState(IGameState next)
         {

@@ -53,3 +53,6 @@ Thumbs.db
 
 # Android build temp (Gradle/CMake)
 /.utmp/
+
+# Manual PC build output
+/W_Build/
