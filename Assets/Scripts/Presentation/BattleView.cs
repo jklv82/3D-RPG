@@ -46,6 +46,9 @@ namespace SquadLegends.Presentation
         [SerializeField] private float projectileSpeed = 22f;
 
         [Header("색")]
+        [Tooltip("모델이 맞았을 때 밝아지는 정도")]
+        [SerializeField, Min(1f)] private float modelFlashBrightness = 2f;
+        [SerializeField] private Color enragedTint = new Color(1f, 0.45f, 0.4f);
         [SerializeField] private Color[] heroColors =
         {
             new Color(0.25f, 0.55f, 1f), new Color(0.3f, 0.85f, 0.4f),
@@ -86,6 +89,8 @@ namespace SquadLegends.Presentation
         private readonly Stack<AreaIndicator> linePool = new Stack<AreaIndicator>();
         private readonly List<UnitView> releaseBuffer = new List<UnitView>();
         private readonly Dictionary<string, Material> unitMaterials = new Dictionary<string, Material>();
+        private readonly Dictionary<Material, (Material flash, Material enraged)> modelLooks =
+            new Dictionary<Material, (Material flash, Material enraged)>();
         private readonly List<Material> ownedMaterials = new List<Material>();
         private System.Action<UnitView> releaseView;
         private int heroColorIndex;
@@ -553,6 +558,8 @@ namespace SquadLegends.Presentation
             float width = unit.BodyRadius / CapsuleRadius;
             float height;
             Transform body;
+            Material flash = hitFlashMaterial;
+            Material enraged = enragedMaterial;
 
             UnitVisualCatalog.Entry visual = visualCatalog != null ? visualCatalog.Find(unit.Name) : null;
             if (visual != null)
@@ -563,6 +570,7 @@ namespace SquadLegends.Presentation
                 model.transform.localRotation = Quaternion.Euler(0f, visual.yawOffset, 0f);
                 model.transform.localScale = Vector3.one * visual.scale;
                 height = ModelHeight(model) * 0.5f;
+                MakeModelLooks(model, out flash, out enraged);
             }
             else
             {
@@ -586,8 +594,27 @@ namespace SquadLegends.Presentation
             }
 
             var view = unitRoot.AddComponent<UnitView>();
-            view.Setup(key, body, hpBar, hpFill, gaugeBar, gaugeFill, barWidth, hitFlashMaterial, enragedMaterial);
+            view.Setup(key, body, hpBar, hpFill, gaugeBar, gaugeFill, barWidth, flash, enraged);
             return view;
+        }
+
+        /// <summary>
+        /// 모델은 단색으로 덮지 않고 무늬를 살린 채 밝게(피격)·붉게(분노) 만든다. 단색 흰색이면 난전에서 모델이 흰 덩어리로 보이고,
+        /// 큰 보스 위의 흰 글자가 묻힌다. 뷰는 풀에서 재사용되므로 종류별로 몇 개만 생긴다.
+        /// </summary>
+        private void MakeModelLooks(GameObject model, out Material flash, out Material enraged)
+        {
+            Material normal = model.GetComponentInChildren<Renderer>().sharedMaterial;
+            if (!modelLooks.TryGetValue(normal, out (Material flash, Material enraged) looks))
+            {
+                looks.flash = CreateMaterial(normal.color * modelFlashBrightness, unlit: true);
+                looks.flash.mainTexture = normal.mainTexture;
+                looks.enraged = new Material(normal) { color = normal.color * enragedTint };
+                ownedMaterials.Add(looks.enraged);
+                modelLooks[normal] = looks;
+            }
+            flash = looks.flash;
+            enraged = looks.enraged;
         }
 
         private static float ModelHeight(GameObject model)

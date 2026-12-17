@@ -27,6 +27,8 @@ namespace SquadLegends.Presentation
         [SerializeField] private float stunWobbleDegrees = 15f;
         [SerializeField] private float stunWobbleSpeed = 25f;
         [SerializeField] private float deathDuration = 0.5f;
+        [Tooltip("모델은 쓰러지는 동작을 보여줄 시간이 더 필요하다")]
+        [SerializeField] private float modelDeathDuration = 0.9f;
         [SerializeField] private float deathSinkDepth = 0.8f;
         [SerializeField] private float turnSpeedDegrees = 720f;
         [Tooltip("넉백처럼 위치가 갑자기 바뀌어도 순간이동하지 않고 미끄러지게")]
@@ -57,6 +59,8 @@ namespace SquadLegends.Presentation
         private bool dying;
         private bool enraged;
         private bool wasStunned;
+
+        private float DeathDuration => animator != null ? modelDeathDuration : deathDuration;
 
         public BattleUnit Unit => unit;
         public string VisualKey { get; private set; }
@@ -122,7 +126,7 @@ namespace SquadLegends.Presentation
 
             transform.position = unit.Position;
             transform.rotation = unit.Team == Team.Hero ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
-            hpBar.gameObject.SetActive(true);
+            hpBar.gameObject.SetActive(!unit.IsBoss); // 보스 체력은 HUD 위쪽에 크게 나온다. 머리 위 바는 그 이름과 겹친다
             if (gaugeBar != null) gaugeBar.gameObject.SetActive(unit.HasUltimate);
             if (animator != null) animator.Rebind();
             gameObject.SetActive(true);
@@ -148,7 +152,7 @@ namespace SquadLegends.Presentation
         public void PlayDeath()
         {
             dying = true;
-            deathTimer = deathDuration;
+            deathTimer = DeathDuration;
             hpBar.gameObject.SetActive(false);
             if (gaugeBar != null) gaugeBar.gameObject.SetActive(false);
             Trigger(DieId);
@@ -186,11 +190,12 @@ namespace SquadLegends.Presentation
         private void UpdateDeath(float dt)
         {
             deathTimer -= dt;
-            float ratio = Mathf.Clamp01(deathTimer / deathDuration);
+            float ratio = Mathf.Clamp01(deathTimer / DeathDuration);
             // 모델이 있으면 쓰러지는 애니메이션을 보여주고 마지막에만 가라앉힌다.
             float shrink = animator != null ? Mathf.Clamp01(ratio * 2f) : ratio;
             body.localScale = bodyBaseScale * Mathf.Lerp(0.2f, 1f, shrink);
-            body.localPosition = bodyBasePosition + Vector3.down * (deathSinkDepth * (1f - ratio));
+            float sink = animator != null ? 1f - shrink : 1f - ratio;
+            body.localPosition = bodyBasePosition + Vector3.down * (deathSinkDepth * sink);
 
             if (deathTimer > 0f) return;
 

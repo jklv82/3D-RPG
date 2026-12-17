@@ -67,6 +67,10 @@ namespace SquadLegends.Editor
 
             var viewObject = new GameObject("BattleView");
             var battleView = viewObject.AddComponent<BattleView>();
+            var serializedView = new SerializedObject(battleView);
+            serializedView.FindProperty("visualCatalog").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<UnitVisualCatalog>(UnitModelBuilder.CatalogPath);
+            serializedView.ApplyModifiedPropertiesWithoutUndo();
 
             var runner = new GameObject("Benchmark").AddComponent<BattleBenchmark>();
             var serialized = new SerializedObject(runner);

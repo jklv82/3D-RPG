@@ -184,7 +184,7 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 
 ## 현재 마일스톤
 
-**6단계 Android 쪽 완료 (2026-12-17): Firebase·AdMob 실제 기기 확인, Z Flip7 60fps 측정 통과. 1·2차 플레이테스트·모델 다운로드·AAB 빌드 대기, iOS는 Mac이 있을 때만**: `Scenes/Main.unity`(빌드 첫 씬)에서 로비 ⇄ 영웅 성장, 로비 → 편성 → 전투 → 결과가 돌고 진행이 저장된다.
+**6단계 Android 쪽 완료 (2026-12-17): Firebase·AdMob 실제 기기 확인, Z Flip7 60fps 측정 통과. 캐릭터 모델 적용(2026-12-17), 적용 후 기기 fps 재측정·1·2차 플레이테스트·AAB 빌드 대기, iOS는 Mac이 있을 때만**: `Scenes/Main.unity`(빌드 첫 씬)에서 로비 ⇄ 영웅 성장, 로비 → 편성 → 전투 → 결과가 돌고 진행이 저장된다.
 - 데이터: 영웅 4·몬스터 3·보스 골렘, `Data/Stages/StageTable.asset`, `Data/EquipmentTable.asset`, `Data/GameConfig.asset`(레벨 규칙·방치 보상 규칙 포함). 메뉴 `Squad Legends/초기 전투 데이터 만들기 (없는 것만)`.
 - 씬: 메뉴 `Squad Legends/Main 씬 만들기 (덮어씀)`가 카메라·바닥·UGUI 화면 5개(로비·성장·편성·HUD·결과)를 만들고 참조를 연결한다.
 - 성장: 최종 수치 = `HeroStatCalculator.Compute`(데이터 기본값 + 레벨 PercentMult + 장비 Flat·부가 옵션). 게임·시뮬레이터 공용. 규칙 적용(골드 차감 포함)은 `HeroGrowth`만 한다.
@@ -194,10 +194,10 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 - 스테이지: `StageTable.Build(n)` → `StageDefinition`(웨이브 + 보스) → `StageBattle`이 `BattleManager`(EndWhenMonstersDefeated=false)를 감싸 웨이브를 이어 붙인다. 영웅 체력은 웨이브 사이에 유지.
 - 보스: `UnitData.isBoss` + `BossBehaviour`(패턴 순환·분노 버프·분노 시 간격 배율). 분노는 `BattleEvents.UnitEnraged`.
 - 배속은 `Time.timeScale`이 아니라 `StageBattle.Tick(dt × 배속)`. `Time.timeScale`은 연출(히트스톱·궁극기 슬로모션)만 쓰며 `BattleView`가 관리하고 `Clear`에서 1로 되돌린다. 궁극기 수동/자동 구분은 `TryActivateUltimate` 호출 중 플래그로 센다.
-- 연출: `BattleView`(유닛 뷰·범위 표시 풀링, 카메라 추적·줌·흔들림, 시간 연출) + `BattleEffects`(종류별 ParticleSystem 1개에 Emit) + `BattleOverlay`(데미지 숫자 링 버퍼·컷인 배너). 모델은 `UnitVisualCatalog`(이름 → 프리팹, 없으면 캡슐).
+- 연출: `BattleView`(유닛 뷰·범위 표시 풀링, 카메라 추적·줌·흔들림, 시간 연출) + `BattleEffects`(종류별 ParticleSystem 1개에 Emit) + `BattleOverlay`(데미지 숫자 링 버퍼·컷인 배너). 모델은 `UnitVisualCatalog`(이름 → 프리팹, 없으면 캡슐). 프리팹은 `UnitModelBuilder`(메뉴 `캐릭터 모델 조립`)가 KayKit 원본에서 만든다: 무기·크기·동작은 그 안의 `Recipes`에서 고치고 다시 실행한다(`Art/Units/`를 직접 고치면 덮어써진다).
 - 최적화: `Scenes/Benchmark.unity` + 메뉴 `벤치마크 빌드` → `Docs/최적화 기록.md`. 성능 비교는 에디터가 아니라 개발 빌드로 잰다.
 - EditMode 테스트 80개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
-다음은 캐릭터 모델 적용(적용 후 기기 fps 다시 측정) → 플레이테스트 2회 → 7단계(제출용 코드·영상). SDK 패키지를 바꾸면 Force Resolve를 직접 실행한다(`Docs/SDK 설치.md`). 관찰 메모는 `Docs/작업 목록.md` 각 단계 끝.
+다음은 모델 적용 후 기기 fps 다시 측정 → 플레이테스트 2회 → 7단계(제출용 코드·영상). SDK 패키지를 바꾸면 Force Resolve를 직접 실행한다(`Docs/SDK 설치.md`). 관찰 메모는 `Docs/작업 목록.md` 각 단계 끝.
 
 정한 구현 규칙 (1~5단계):
 - 전투 코어는 `UnitStats`(구조체)만 받는다. `UnitData`(SO)는 에디터 입력용이며 `ToStats()`로 변환한다.

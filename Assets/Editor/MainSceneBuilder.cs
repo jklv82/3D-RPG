@@ -64,6 +64,7 @@ namespace SquadLegends.Editor
             var battleViewObject = new GameObject("BattleView");
             var battleView = battleViewObject.AddComponent<BattleView>();
             SetRef(battleView, "cameraRig", cameraRig);
+            SetRef(battleView, "visualCatalog", AssetDatabase.LoadAssetAtPath<UnitVisualCatalog>(UnitModelBuilder.CatalogPath));
 
             Transform canvas = BuildCanvas();
             LobbyScreen lobby = BuildLobby(canvas);

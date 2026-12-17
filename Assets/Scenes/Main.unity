@@ -7660,7 +7660,7 @@ MonoBehaviour:
   capsuleMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
   cubeMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   cylinderMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  visualCatalog: {fileID: 0}
+  visualCatalog: {fileID: 11400000, guid: f5f9f254c14c7dc4ba69544b2dc394f5, type: 2}
   cinematics: 1
   hitStopDuration: 0.05
   hitStopCooldown: 0.3
