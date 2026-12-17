@@ -117,12 +117,27 @@ namespace SquadLegends.UI
             levelUpButton.interactable = growth.CanLevelUp(hero);
             levelUpText.text = cost < 0 ? "최대 레벨" : $"레벨업  {cost:N0} 골드";
 
-            weaponSlot.Show(growth, growth.EquippedItem(hero, EquipmentSlot.Weapon), progress.Gold,
+            weaponSlot.Show(growth, growth.EquippedItem(hero, EquipmentSlot.Weapon), EmptyHint(EquipmentSlot.Weapon), progress.Gold,
                 () => Enhance(hero, EquipmentSlot.Weapon, weaponSlot),
                 () => OpenInventory(EquipmentSlot.Weapon));
-            armorSlot.Show(growth, growth.EquippedItem(hero, EquipmentSlot.Armor), progress.Gold,
+            armorSlot.Show(growth, growth.EquippedItem(hero, EquipmentSlot.Armor), EmptyHint(EquipmentSlot.Armor), progress.Gold,
                 () => Enhance(hero, EquipmentSlot.Armor, armorSlot),
                 () => OpenInventory(EquipmentSlot.Armor));
+        }
+
+        /// <summary>빈 장비 칸의 안내: 남는 장비가 있으면 장착, 다른 영웅이 다 끼고 있으면 옮기기, 하나도 없으면 얻는 법.</summary>
+        private string EmptyHint(EquipmentSlot slot)
+        {
+            bool owned = false;
+            for (int i = 0; i < progress.Items.Count; i++)
+            {
+                EquipmentItem item = progress.Items[i];
+                if (item.Slot != slot) continue;
+
+                if (string.IsNullOrEmpty(progress.OwnerOf(item.Id))) return "교체를 눌러 장비를 장착하세요";
+                owned = true;
+            }
+            return owned ? "교체를 눌러 다른 영웅의 장비를 옮길 수 있어요" : "스테이지를 깨면 장비를 얻을 수 있어요";
         }
 
         private void Enhance(UnitData hero, EquipmentSlot slot, EquipmentSlotView view)

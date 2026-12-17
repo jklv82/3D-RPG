@@ -24,7 +24,8 @@ namespace SquadLegends.UI
             changeButton.onClick.AddListener(() => onChange?.Invoke());
         }
 
-        public void Show(HeroGrowth growth, EquipmentItem item, int gold, Action enhance, Action change)
+        /// <param name="emptyHint">빈 칸일 때 보여줄 안내 (무엇을 하면 되는지)</param>
+        public void Show(HeroGrowth growth, EquipmentItem item, string emptyHint, int gold, Action enhance, Action change)
         {
             onEnhance = enhance;
             onChange = change;
@@ -33,7 +34,7 @@ namespace SquadLegends.UI
             {
                 nameText.text = emptyLabel;
                 nameText.color = Color.gray;
-                descriptionText.text = "스테이지를 깨면 장비를 얻을 수 있다";
+                descriptionText.text = emptyHint;
                 enhanceButton.gameObject.SetActive(false);
                 return;
             }
