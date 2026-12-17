@@ -212,6 +212,8 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 - `execute_code`는 internal에 접근하지 못한다. 헤드리스 확인은 공개 API(`Spawn(UnitData, ...)`, `Tick`, 이벤트)로 한다.
 - 화면(UI)은 전투를 직접 조작하지 않는다. 버튼은 콜백으로 GameFlow 상태에 요청하고, 표시는 매 프레임 읽기만 한다.
 - 에디터 스크립트에서 `EditorSceneManager.NewScene` 전에 불러 둔 에셋 참조는 null이 된다. 새 씬을 만든 뒤 로드한다.
+- 꺼진 오브젝트의 `Animator.parameters`는 빌드에서 비어 있다(에디터에서는 채워져 보임). 켠 뒤에 읽는다. 연출을 바꾸면 에디터뿐 아니라 빌드에서도 움직임을 눈으로 확인한다.
+- 플랫폼 전환과 빌드를 한 번에 하지 않는다(`BuildTargetGuard`가 막음). 조명 받는 물체가 사라진 빌드가 오류 없이 나온다.
 - 데이터 생성기(`DefaultBattleDataBuilder`)는 없는 에셋만 만든다. 밸런스 조정은 에셋에서 하고, 확정값은 생성기 출발값에도 맞춰 둔다.
 - 시각(방치 보상)은 `DateTime`을 인자로 받는다. 실제 시각은 `GameFlow`에서만 읽는다(테스트에서 시간 조작 가능).
 - 장비 드롭 난수는 전투 난수와 분리한다(`GameFlow.DropRandom`). 전투 재현성을 깨지 않기 위해.

@@ -22,6 +22,8 @@ namespace SquadLegends.Editor
         [MenuItem("Squad Legends/Windows/PC 빌드 + zip 만들기 (전달용)")]
         public static void BuildAndZip()
         {
+            if (!BuildTargetGuard.IsReady(UnityEditor.Build.NamedBuildTarget.Standalone, BuildTarget.StandaloneWindows64)) return;
+
             PlayerSettings.productName = AndroidBuildTools.ProductName;
             PlayerSettings.bundleVersion = AndroidBuildTools.Version;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

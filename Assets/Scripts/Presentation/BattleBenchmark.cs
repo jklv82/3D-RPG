@@ -238,6 +238,10 @@ namespace SquadLegends.Presentation
             text.AppendLine($"전투 로직 평균 {tickMsTotal / measuredFrames:0.000}ms/프레임");
             text.AppendLine($"GC 할당 평균 {gcBytesTotal / (double)measuredFrames / 1024.0:0.00}KB/프레임 · 배치 평균 {batchesTotal / (double)measuredFrames:0}");
             text.AppendLine($"처치 {deaths}마리 · 유닛 목록 최대 {maxUnitsInList}개");
+            UnitView[] unitViews = FindObjectsByType<UnitView>(FindObjectsSortMode.None);
+            int acting = 0;
+            foreach (UnitView unitView in unitViews) acting += unitView.IsActing ? 1 : 0;
+            text.AppendLine($"측정이 끝난 순간 공격·스킬·사망 동작 중 {acting}/{unitViews.Length} (0이면 애니메이션이 멈춘 것)");
             text.Append("구간 평균");
             for (int i = 0; i < SectionLabels.Length; i++)
             {

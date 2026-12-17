@@ -79,6 +79,7 @@ namespace SquadLegends.Editor
 
         private static void Build(string[] scenes, string fileName, bool appBundle, bool development)
         {
+            if (!BuildTargetGuard.IsReady(NamedBuildTarget.Android, BuildTarget.Android)) return;
             ApplySettings();
             SkipDependencyResolveOnBuild();
             Directory.CreateDirectory(OutputFolder);

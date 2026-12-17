@@ -94,6 +94,7 @@ namespace SquadLegends.Editor
         [MenuItem("Squad Legends/벤치마크 빌드 (Windows 개발 빌드)")]
         public static void BuildWindowsPlayer()
         {
+            if (!BuildTargetGuard.IsReady(UnityEditor.Build.NamedBuildTarget.Standalone, BuildTarget.StandaloneWindows64)) return;
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },

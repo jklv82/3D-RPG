@@ -65,6 +65,9 @@ namespace SquadLegends.Presentation
         public BattleUnit Unit => unit;
         public string VisualKey { get; private set; }
 
+        /// <summary>공격·스킬·사망 동작을 재생 중인가. 빌드에서만 동작이 멈춘 적이 있어 벤치마크가 이 값으로 확인한다.</summary>
+        public bool IsActing => animator != null && animator.isInitialized && !animator.GetCurrentAnimatorStateInfo(0).IsName("Move");
+
         /// <summary>풀에 처음 만들 때 한 번.</summary>
         /// <remarks>
         /// 피격 번쩍임·분노 색은 공유 머티리얼로 "바꿔 끼운다". MaterialPropertyBlock을 쓰면 그 렌더러가 SRP Batcher에서
@@ -83,8 +86,7 @@ namespace SquadLegends.Presentation
             bodyInitialScale = body.localScale;
             bodyBasePosition = body.localPosition;
             renderers = body.GetComponentsInChildren<Renderer>(true);
-            animator = body.GetComponentInChildren<Animator>();
-            CacheAnimatorParameters();
+            animator = body.GetComponentInChildren<Animator>(true);
 
             // 렌더러마다 세 가지 모습의 머티리얼 배열을 미리 만들어 두고, 바꿀 때는 배열만 갈아 끼운다 (할당 없음)
             normalLook = new Material[renderers.Length][];
@@ -128,8 +130,13 @@ namespace SquadLegends.Presentation
             transform.rotation = unit.Team == Team.Hero ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
             hpBar.gameObject.SetActive(!unit.IsBoss); // 보스 체력은 HUD 위쪽에 크게 나온다. 머리 위 바는 그 이름과 겹친다
             if (gaugeBar != null) gaugeBar.gameObject.SetActive(unit.HasUltimate);
-            if (animator != null) animator.Rebind();
             gameObject.SetActive(true);
+            if (animator != null)
+            {
+                // 반드시 켠 뒤에: 빌드에서는 꺼진 Animator의 parameters가 비어 있어 공격·사망 신호가 모두 버려진다 (에디터에서는 재현되지 않음)
+                if (animatorParams == 0) CacheAnimatorParameters();
+                animator.Rebind();
+            }
         }
 
         public void PlayHit(bool flash = true)
