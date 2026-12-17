@@ -87,7 +87,7 @@ namespace SquadLegends.Editor
             },
             new Recipe
             {
-                UnitName = "골렘", AssetName = "Golem", Model = "Skeletons/Skeleton_Warrior", Texture = "Skeletons/skeleton_texture",
+                UnitName = "해골 대장", AssetName = "Golem", Model = "Skeletons/Skeleton_Warrior", Texture = "Skeletons/skeleton_texture",
                 RightWeapon = "Skeletons/Skeleton_Axe", Scale = 1.7f, Tint = new Color(0.75f, 0.68f, 0.95f),
                 Attack = "Melee_2H_Attack_Chop", AttackSpeed = 1.3f, Skill = "Melee_1H_Attack_Jump_Chop", SkillSpeed = 1f,
                 Die = "Skeletons_Death", DieSpeed = 2f

@@ -151,7 +151,7 @@ namespace SquadLegends.Editor
             return set;
         }
 
-        /// <summary>보스 골렘: 내려찍기 → 돌 던지기 → 대지 진동 순환, 체력 50%에서 분노.</summary>
+        /// <summary>보스 해골 대장(에셋 이름은 Golem): 내려찍기 → 돌 던지기 → 대지 진동 순환, 체력 50%에서 분노.</summary>
         private static UnitData BuildGolem()
         {
             SkillData slam = Skill("Golem_Slam", SkillData.Create("내려찍기",
@@ -182,7 +182,7 @@ namespace SquadLegends.Editor
                 }),
                 enragedIntervalScale: 0.6f);
 
-            return Unit(MonsterFolder, "Golem", "골렘",
+            return Unit(MonsterFolder, "Golem", "해골 대장",
                 new UnitStats(1600f, 28f, 1.8f, 2f, 1.6f, defense: 40f, bodyRadius: 1.2f),
                 FormationRow.Front, TargetRule.Nearest, boss: behaviour);
         }

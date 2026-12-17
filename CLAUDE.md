@@ -44,7 +44,7 @@ Unity 6 (6000.0.70f1) URP 3D 모바일 파티 자동전투 RPG 축소판. 1인 �
 | 몬스터 | 근접병 | 가장 가까운 영웅 공격 | - | - |
 | 몬스터 | 원거리병 | 뒷줄 영웅 우선 공격 | - | - |
 | 몬스터 | 자폭병 | 영웅 무리로 돌진해 폭발 | - | - |
-| 보스 | 골렘 | 패턴 3종 순환 | 내려찍기(범위 경고 후 피해), 돌 던지기 | 체력 50% 이하 분노(공속 증가) |
+| 보스 | 해골 대장 | 패턴 3종 순환 | 내려찍기(범위 경고 후 피해), 돌 던지기 | 체력 50% 이하 분노(공속 증가) |
 
 - 스테이지 20개: `StageTable`(ScriptableObject)의 공식으로 자동 생성. 스테이지 번호에 따라 체력·공격력 곱연산 증가, 5스테이지마다 보스.
 - 맵: 3D 쿼터뷰 전장 1개를 조명·색만 바꿔 2가지로 사용.
@@ -185,7 +185,7 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 ## 현재 마일스톤
 
 **6단계 Android 쪽 완료 (2026-12-17): Firebase·AdMob 실제 기기 확인, Z Flip7 60fps 측정 통과. 캐릭터 모델 적용(2026-12-17), 적용 후 기기 fps 재측정·1·2차 플레이테스트·AAB 빌드 대기, iOS는 Mac이 있을 때만**: `Scenes/Main.unity`(빌드 첫 씬)에서 로비 ⇄ 영웅 성장, 로비 → 편성 → 전투 → 결과가 돌고 진행이 저장된다.
-- 데이터: 영웅 4·몬스터 3·보스 골렘, `Data/Stages/StageTable.asset`, `Data/EquipmentTable.asset`, `Data/GameConfig.asset`(레벨 규칙·방치 보상 규칙 포함). 메뉴 `Squad Legends/초기 전투 데이터 만들기 (없는 것만)`.
+- 데이터: 영웅 4·몬스터 3·보스 해골 대장(에셋 이름 `Golem`), `Data/Stages/StageTable.asset`, `Data/EquipmentTable.asset`, `Data/GameConfig.asset`(레벨 규칙·방치 보상 규칙 포함). 메뉴 `Squad Legends/초기 전투 데이터 만들기 (없는 것만)`.
 - 씬: 메뉴 `Squad Legends/Main 씬 만들기 (덮어씀)`가 카메라·바닥·UGUI 화면 5개(로비·성장·편성·HUD·결과)를 만들고 참조를 연결한다.
 - 성장: 최종 수치 = `HeroStatCalculator.Compute`(데이터 기본값 + 레벨 PercentMult + 장비 Flat·부가 옵션). 게임·시뮬레이터 공용. 규칙 적용(골드 차감 포함)은 `HeroGrowth`만 한다.
 - 저장: `SaveSystem` + `SaveData`(JsonUtility, `version`) ← `PlayerProgress`가 감싼다. 형식을 바꾸면 `CurrentVersion`을 올리고 `Migrate`에 단계를 추가한다. 저장 위치 `Application.persistentDataPath/save.json`.

@@ -407,7 +407,7 @@ namespace SquadLegends.Editor
 
             RectTransform bossPanel = NewRect("BossPanel", root);
             Place(bossPanel, Top, new Vector2(0f, -200f), new Vector2(940f, 110f));
-            Text bossName = Label(bossPanel, "BossName", "골렘", 38, Top, new Vector2(0f, -25f), new Vector2(940f, 50f));
+            Text bossName = Label(bossPanel, "BossName", "해골 대장", 38, Top, new Vector2(0f, -25f), new Vector2(940f, 50f));
             UIBar bossHp = MakeBar(bossPanel, "BossHpBar", Bottom, new Vector2(0f, 25f), new Vector2(940f, 40f), BossHpColor);
 
             Text banner = Label(root, "Banner", "", 110, Center, new Vector2(0f, 300f), new Vector2(1000f, 200f), color: GlowColor);

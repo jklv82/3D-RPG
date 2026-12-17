@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e73c640a78587224cba090b532287bdb, type: 3}
   m_Name: Golem
   m_EditorClassIdentifier: 
-  displayName: "\uACE8\uB818"
+  displayName: "\uD574\uACE8 \uB300\uC7A5"
   role: 
   maxHp: 1600
   attack: 28

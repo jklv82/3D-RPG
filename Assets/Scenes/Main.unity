@@ -1651,6 +1651,7 @@ GameObject:
   m_Component:
   - component: {fileID: 258341618}
   - component: {fileID: 258341617}
+  - component: {fileID: 258341619}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -1738,6 +1739,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &258341619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 258341616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Version: 3
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_LightLayerMask: 1
+  m_RenderingLayers: 1
+  m_CustomShadowLayers: 0
+  m_ShadowLayerMask: 1
+  m_ShadowRenderingLayers: 1
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
 --- !u!1 &281917382
 GameObject:
   m_ObjectHideFlags: 0
@@ -2564,7 +2588,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\uACE8\uB818"
+  m_Text: "\uD574\uACE8 \uB300\uC7A5"
 --- !u!222 &347087695
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7668,6 +7692,8 @@ MonoBehaviour:
   ultimateSlowScale: 0.25
   ultimateZoom: 5
   projectileSpeed: 22
+  modelFlashBrightness: 2
+  enragedTint: {r: 1, g: 0.45, b: 0.4, a: 1}
   heroColors:
   - {r: 0.25, g: 0.55, b: 1, a: 1}
   - {r: 0.3, g: 0.85, b: 0.4, a: 1}

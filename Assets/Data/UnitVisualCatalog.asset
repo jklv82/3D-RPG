@@ -41,7 +41,7 @@ MonoBehaviour:
     prefab: {fileID: 2902300992628078166, guid: 31b702635ed82aa4c96eaa0585a747c0, type: 3}
     scale: 0.72
     yawOffset: 0
-  - unitName: "\uACE8\uB818"
+  - unitName: "\uD574\uACE8 \uB300\uC7A5"
     prefab: {fileID: 8268301693012416087, guid: 244a13df9f743e74e84d7d882303565c, type: 3}
     scale: 1.7
     yawOffset: 0
