@@ -205,6 +205,7 @@ namespace SquadLegends.Flow
 
         public void Tick(float deltaTime)
         {
+            flow.BattleView.BattleSpeed = Speed;
             stage.Tick(deltaTime * Speed);
             if (!stage.IsFinished) return;
 

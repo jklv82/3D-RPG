@@ -44,6 +44,7 @@ namespace SquadLegends.Presentation
         private void Update()
         {
             HandleInput();
+            view.BattleSpeed = battleSpeed;
             battle?.Tick(Time.deltaTime * battleSpeed);
         }
 

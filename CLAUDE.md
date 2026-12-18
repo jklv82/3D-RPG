@@ -196,6 +196,8 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 - 배속은 `Time.timeScale`이 아니라 `StageBattle.Tick(dt × 배속)`. `Time.timeScale`은 연출(히트스톱·궁극기 슬로모션)만 쓰며 `BattleView`가 관리하고 `Clear`에서 1로 되돌린다. 궁극기 수동/자동 구분은 `TryActivateUltimate` 호출 중 플래그로 센다.
 - 연출: `BattleView`(유닛 뷰·범위 표시 풀링, 카메라 추적·줌·흔들림, 시간 연출) + `BattleEffects`(종류별 ParticleSystem 1개에 Emit) + `BattleOverlay`(데미지 숫자 링 버퍼·컷인 배너). 모델은 `UnitVisualCatalog`(이름 → 프리팹, 없으면 캡슐). 프리팹은 `UnitModelBuilder`(메뉴 `캐릭터 모델 조립`)가 KayKit 원본에서 만든다: 무기·크기·동작은 그 안의 `Recipes`에서 고치고 다시 실행한다(`Art/Units/`를 직접 고치면 덮어써진다).
 - UI 그림: `UISkinBuilder`(메뉴 `UI 스킨 입히기`)가 Kenney 조각(`ThirdParty/KenneyUI`)을 Main 씬에 입힌다. 여러 번 실행해도 같다. `Skin_`으로 시작하는 오브젝트는 실행할 때 지우고 다시 만드니 직접 고치지 않는다. `Main 씬 만들기`도 마지막에 이걸 부른다.
+- 전장·이펙트 그림: `WorldBuilder`(메뉴 `월드·이펙트 입히기`)가 KayKit Forest와 Kenney Particle 원본에서 `Art/World`(20m 구역 3종, 소품은 구역당 메시 하나)와 `Art/Vfx`(범위 원·입자 그림), `Data/BattleVfxSet.asset`을 만들고 전투 씬 3개에 넣는다. 만든 결과와 씬의 `World` 오브젝트는 실행할 때 덮어쓰니 배치·색은 `WorldBuilder`에서 고친다. 범위 원의 테두리는 판정 반지름과 일치해야 한다(`BattleViewMeshTests`).
+- 범위 경고는 전투 배속을 따라간다: 전투를 돌리는 쪽이 `BattleView.BattleSpeed`를 넣어 준다.
 - 최적화: `Scenes/Benchmark.unity` + 메뉴 `벤치마크 빌드` → `Docs/최적화 기록.md`. 성능 비교는 에디터가 아니라 개발 빌드로 잰다.
 - EditMode 테스트 80개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
 다음은 플레이테스트 2회 → 7단계(제출용 코드·영상). SDK 패키지를 바꾸면 Force Resolve를 직접 실행한다(`Docs/SDK 설치.md`). 관찰 메모는 `Docs/작업 목록.md` 각 단계 끝.

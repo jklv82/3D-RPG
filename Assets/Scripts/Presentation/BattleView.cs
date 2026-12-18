@@ -18,6 +18,9 @@ namespace SquadLegends.Presentation
     {
         private const float CapsuleRadius = 0.5f;
         private const float RangedAttackThreshold = 2.5f;
+        private const float AreaHeight = 0.04f; // 바닥의 흙길(0.02) 위
+        private const float AreaPopSeconds = 0.15f;
+        private const float AreaSpinDegrees = 40f;
 
         [Header("카메라 (비우면 따라가지 않음)")]
         [SerializeField] private Transform cameraRig;
@@ -31,10 +34,12 @@ namespace SquadLegends.Presentation
         [Header("기본 도형 메시 (에디터가 자동으로 채움)")]
         [SerializeField] private Mesh capsuleMesh;
         [SerializeField] private Mesh cubeMesh;
-        [SerializeField] private Mesh cylinderMesh;
 
         [Header("모델 (비우면 모두 캡슐)")]
         [SerializeField] private UnitVisualCatalog visualCatalog;
+
+        [Header("이펙트 그림 (비우면 코드로 만든 기본 그림)")]
+        [SerializeField] private BattleVfxSet vfx;
 
         [Header("연출")]
         [SerializeField] private bool cinematics = true;
@@ -64,22 +69,25 @@ namespace SquadLegends.Presentation
         [SerializeField] private Color enemyAreaColor = new Color(1f, 0.45f, 0.1f);
         [SerializeField] private Color allyAreaColor = new Color(0.3f, 1f, 0.5f);
         [Tooltip("적의 지연 스킬(보스 패턴) 경고 범위: 바깥(어두움)과 차오르는 안쪽(밝음)")]
-        [SerializeField] private Color warningAreaColor = new Color(0.45f, 0.03f, 0.03f);
+        [SerializeField] private Color warningAreaColor = new Color(0.9f, 0.08f, 0.05f);
         [SerializeField] private Color warningFillColor = new Color(1f, 0.15f, 0.1f);
         [Tooltip("스킬 범위의 불투명도. 바닥과 유닛이 비쳐 보여야 전장을 읽을 수 있다")]
-        [SerializeField, Range(0.1f, 1f)] private float areaOpacity = 0.35f;
+        [SerializeField, Range(0.1f, 1f)] private float areaOpacity = 0.75f;
         [Tooltip("적의 경고 범위는 놓치면 안 되므로 더 진하게")]
-        [SerializeField, Range(0.1f, 1f)] private float warningOpacity = 0.6f;
+        [SerializeField, Range(0.1f, 1f)] private float warningOpacity = 0.9f;
 
         private sealed class AreaIndicator
         {
-            public PrimitiveType Type;
+            public bool IsLine;
             public GameObject Outer;
             public GameObject Inner;
             public float Delay;
             public float Timer;
             public float Lifetime;
-            public bool FillAlongLength;
+            public float ImpactTime; // 폭발 연출을 낼 시각. 냈거나 없으면 음수
+            public float Radius;
+            public Vector3 Scale;
+            public Color Color;
         }
 
         private readonly Dictionary<BattleUnit, UnitView> views = new Dictionary<BattleUnit, UnitView>();
@@ -104,6 +112,9 @@ namespace SquadLegends.Presentation
         private Material gaugeMaterial;
         private Material enemyAreaMaterial;
         private Material allyAreaMaterial;
+        private Material enemyLineMaterial;
+        private Material allyLineMaterial;
+        private Mesh areaMesh;
         private Material warningAreaMaterial;
         private Material warningFillMaterial;
         private Material hitFlashMaterial;
@@ -123,6 +134,9 @@ namespace SquadLegends.Presentation
         /// <summary>벤치마크 등에서 슬로모션·히트스톱을 끄고 싶을 때.</summary>
         public bool Cinematics { get => cinematics; set => cinematics = value; }
 
+        /// <summary>전투 배속. 경고 범위가 차오르는 속도를 전투 시간과 맞춘다 (안 맞으면 2배속에서 절반만 찼을 때 맞는다).</summary>
+        public float BattleSpeed { get; set; } = 1f;
+
         /// <summary>벤치마크에서 비용을 항목별로 가르기 위한 스위치 (게임에서는 항상 켬).</summary>
         public bool ShowNumbers { get; set; } = true;
         public bool ShowParticles { get; set; } = true;
@@ -133,10 +147,15 @@ namespace SquadLegends.Presentation
             // 같은 종류는 머티리얼 하나를 공유한다 (SRP Batcher가 묶을 수 있게, 유닛마다 복제하지 않는다).
             hpBarMaterial = CreateMaterial(hpBarColor, unlit: true);
             gaugeMaterial = CreateMaterial(gaugeColor, unlit: true);
-            enemyAreaMaterial = CreateAreaMaterial(enemyAreaColor, areaOpacity);
-            allyAreaMaterial = CreateAreaMaterial(allyAreaColor, areaOpacity);
-            warningAreaMaterial = CreateAreaMaterial(warningAreaColor, warningOpacity);
-            warningFillMaterial = CreateAreaMaterial(warningFillColor, warningOpacity);
+            Texture2D circle = vfx != null ? vfx.areaCircle : null;
+            Texture2D line = vfx != null ? vfx.areaLine : null;
+            enemyAreaMaterial = CreateAreaMaterial(enemyAreaColor, areaOpacity, circle);
+            allyAreaMaterial = CreateAreaMaterial(allyAreaColor, areaOpacity, circle);
+            enemyLineMaterial = CreateAreaMaterial(enemyAreaColor, areaOpacity, line);
+            allyLineMaterial = CreateAreaMaterial(allyAreaColor, areaOpacity, line);
+            warningAreaMaterial = CreateAreaMaterial(warningAreaColor, warningOpacity, vfx != null ? vfx.warningCircle : null);
+            warningFillMaterial = CreateAreaMaterial(warningFillColor, warningOpacity, vfx != null ? vfx.warningFill : null);
+            areaMesh = CreateAreaMesh();
             warningFillMaterial.renderQueue++; // 차오르는 안쪽은 항상 바깥 범위 위에 그린다
             hitFlashMaterial = CreateMaterial(Color.white, unlit: true);
             enragedMaterial = CreateMaterial(new Color(1f, 0.25f, 0.2f), unlit: false);
@@ -145,7 +164,7 @@ namespace SquadLegends.Presentation
             poolRoot.SetParent(transform, false);
             fieldRoot = new GameObject("BattleField").transform;
             fieldRoot.SetParent(transform, false);
-            effects = new BattleEffects(transform, ShaderOr(particleShader, ParticleShaderName));
+            effects = new BattleEffects(transform, ShaderOr(particleShader, ParticleShaderName), vfx);
             overlay = BattleOverlay.Create(transform);
             releaseView = ReturnView;
 
@@ -174,10 +193,9 @@ namespace SquadLegends.Presentation
             if (litShader == null) litShader = Shader.Find(LitShaderName);
             if (unlitShader == null) unlitShader = Shader.Find(UnlitShaderName);
             if (particleShader == null) particleShader = Shader.Find(ParticleShaderName);
-            // "Capsule.fbx"·"Cylinder.fbx"는 크기가 2배인 옛 메시다. CreatePrimitive와 같은 것은 "New-"가 붙은 쪽.
+            // "Capsule.fbx"는 크기가 2배인 옛 메시다. CreatePrimitive와 같은 것은 "New-"가 붙은 쪽.
             if (capsuleMesh == null) capsuleMesh = Resources.GetBuiltinResource<Mesh>("New-Capsule.fbx");
             if (cubeMesh == null) cubeMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            if (cylinderMesh == null) cylinderMesh = Resources.GetBuiltinResource<Mesh>("New-Cylinder.fbx");
         }
 #endif
 
@@ -188,6 +206,8 @@ namespace SquadLegends.Presentation
             Time.timeScale = 1f;
             Clear();
             for (int i = 0; i < ownedMaterials.Count; i++) Destroy(ownedMaterials[i]);
+            Destroy(areaMesh);
+            effects?.Dispose();
         }
 
         public void Bind(BattleManager target)
@@ -242,7 +262,7 @@ namespace SquadLegends.Presentation
         {
             float realDt = Time.unscaledDeltaTime;
             UpdateTime(realDt);
-            UpdateAreas(Time.deltaTime);
+            UpdateAreas(Time.deltaTime * BattleSpeed);
             UpdateCamera(realDt);
         }
 
@@ -402,10 +422,13 @@ namespace SquadLegends.Presentation
         {
             SkillData skill = cast.Skill;
             bool warning = skill.Delay > 0f && cast.Caster.Team == Team.Monster;
-            Material material = warning ? warningAreaMaterial
-                : skill.Affects == SkillTeam.Enemies ? enemyAreaMaterial : allyAreaMaterial;
+            bool harmful = skill.Affects == SkillTeam.Enemies;
+            bool isLine = skill.Shape == AreaShape.Line;
+            Material material = warning && !isLine ? warningAreaMaterial
+                : isLine ? (harmful ? enemyLineMaterial : allyLineMaterial)
+                : harmful ? enemyAreaMaterial : allyAreaMaterial;
 
-            AreaIndicator area;
+            AreaIndicator area = TakeArea(isLine);
             Vector3 position;
             Quaternion rotation = Quaternion.identity;
             Vector3 scale;
@@ -413,28 +436,25 @@ namespace SquadLegends.Presentation
             switch (skill.Shape)
             {
                 case AreaShape.Circle:
-                    area = TakeArea(PrimitiveType.Cylinder);
                     position = cast.Center;
-                    scale = new Vector3(skill.Radius * 2f, 0.01f, skill.Radius * 2f);
+                    scale = new Vector3(skill.Radius * 2f, 1f, skill.Radius * 2f);
                     break;
 
                 case AreaShape.Line:
-                    area = TakeArea(PrimitiveType.Cube);
                     rotation = Quaternion.LookRotation(cast.Direction);
                     position = cast.Origin + cast.Direction * (skill.LineLength * 0.5f);
-                    scale = new Vector3(skill.LineWidth, 0.01f, skill.LineLength);
+                    scale = new Vector3(skill.LineWidth, 1f, skill.LineLength);
                     break;
 
                 default:
                     BattleUnit anchor = skill.Shape == AreaShape.Single ? cast.PrimaryTarget : cast.Caster;
-                    area = TakeArea(PrimitiveType.Cylinder);
                     position = anchor.Position;
-                    scale = new Vector3(1.4f, 0.01f, 1.4f);
+                    scale = new Vector3(1.8f, 1f, 1.8f);
                     break;
             }
 
             Transform outer = area.Outer.transform;
-            outer.SetPositionAndRotation(position + Vector3.up * 0.02f, rotation);
+            outer.SetPositionAndRotation(position + Vector3.up * AreaHeight, rotation);
             outer.localScale = scale;
             area.Outer.GetComponent<Renderer>().sharedMaterial = material;
             area.Outer.SetActive(true);
@@ -442,7 +462,10 @@ namespace SquadLegends.Presentation
             area.Delay = warning ? skill.Delay : 0f;
             area.Timer = 0f;
             area.Lifetime = skill.Delay + (skill.HitCount - 1) * skill.HitInterval + 0.25f;
-            area.FillAlongLength = skill.Shape == AreaShape.Line;
+            area.Scale = scale;
+            area.Radius = skill.Radius;
+            area.Color = warning ? warningFillColor : enemyAreaColor;
+            area.ImpactTime = harmful && skill.Shape == AreaShape.Circle ? skill.Delay : -1f;
             area.Inner.SetActive(warning);
             if (warning) SetFill(area, 0f);
 
@@ -461,7 +484,14 @@ namespace SquadLegends.Presentation
                     continue;
                 }
 
+                if (area.ImpactTime >= 0f && area.Timer >= area.ImpactTime)
+                {
+                    area.ImpactTime = -1f;
+                    if (ShowParticles) effects.Impact(area.Outer.transform.position, area.Radius, area.Color);
+                }
+
                 if (area.Delay > 0f) SetFill(area, Mathf.Clamp01(area.Timer / area.Delay));
+                else if (!area.IsLine) SetPop(area);
             }
         }
 
@@ -469,28 +499,34 @@ namespace SquadLegends.Presentation
         private static void SetFill(AreaIndicator area, float ratio)
         {
             Transform inner = area.Inner.transform;
-            if (area.FillAlongLength)
+            if (area.IsLine)
             {
-                inner.localScale = new Vector3(1f, 1.5f, ratio);
-                inner.localPosition = new Vector3(0f, 0.5f, -0.5f + ratio * 0.5f);
+                inner.localScale = new Vector3(1f, 1f, ratio);
+                inner.localPosition = new Vector3(0f, 0.01f, -0.5f + ratio * 0.5f);
             }
             else
             {
-                inner.localScale = new Vector3(ratio, 1.5f, ratio);
-                inner.localPosition = new Vector3(0f, 0.5f, 0f);
+                inner.localScale = new Vector3(ratio, 1f, ratio);
+                inner.localPosition = new Vector3(0f, 0.01f, 0f);
             }
         }
 
-        private AreaIndicator TakeArea(PrimitiveType type)
+        /// <summary>경고가 아닌 범위는 살짝 작게 나타나 제 크기로 커지며 천천히 돈다. 경고는 처음부터 정확한 크기여야 하므로 쓰지 않는다.</summary>
+        private static void SetPop(AreaIndicator area)
         {
-            Stack<AreaIndicator> pool = type == PrimitiveType.Cube ? linePool : circlePool;
+            float grow = Mathf.Clamp01(area.Timer / AreaPopSeconds);
+            area.Outer.transform.localScale = area.Scale * Mathf.Lerp(0.6f, 1f, 1f - (1f - grow) * (1f - grow));
+            area.Outer.transform.localRotation = Quaternion.Euler(0f, area.Timer * AreaSpinDegrees, 0f);
+        }
+
+        private AreaIndicator TakeArea(bool isLine)
+        {
+            Stack<AreaIndicator> pool = isLine ? linePool : circlePool;
             if (pool.Count > 0) return pool.Pop();
 
-            var area = new AreaIndicator { Type = type, Outer = CreatePrimitive(type, enemyAreaMaterial) };
-            area.Outer.name = "Area";
+            var area = new AreaIndicator { IsLine = isLine, Outer = CreateShape("Area", areaMesh, enemyAreaMaterial) };
             area.Outer.transform.SetParent(fieldRoot, false);
-            area.Inner = CreatePrimitive(type, warningFillMaterial);
-            area.Inner.name = "Fill";
+            area.Inner = CreateShape("Fill", areaMesh, warningFillMaterial);
             area.Inner.transform.SetParent(area.Outer.transform, false);
             return area;
         }
@@ -500,7 +536,22 @@ namespace SquadLegends.Presentation
             AreaIndicator area = activeAreas[index];
             activeAreas.RemoveAt(index);
             area.Outer.SetActive(false);
-            (area.Type == PrimitiveType.Cube ? linePool : circlePool).Push(area);
+            (area.IsLine ? linePool : circlePool).Push(area);
+        }
+
+        /// <summary>바닥에 눕힌 1×1 판. 스킬 지름(길이·폭)을 그대로 배율로 쓴다.</summary>
+        private static Mesh CreateAreaMesh()
+        {
+            var mesh = new Mesh { name = "AreaQuad" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f)
+            };
+            mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         // ───────────────────────── 유닛 뷰 (풀링) ─────────────────────────
@@ -575,8 +626,7 @@ namespace SquadLegends.Presentation
             else
             {
                 height = unit.IsBoss ? width * 0.8f : 1f;
-                GameObject capsule = CreatePrimitive(PrimitiveType.Capsule, MaterialFor(unit));
-                capsule.name = "Body";
+                GameObject capsule = CreateShape("Body", capsuleMesh, MaterialFor(unit));
                 capsule.transform.SetParent(unitRoot.transform, false);
                 capsule.transform.localScale = new Vector3(width, height, width);
                 capsule.transform.localPosition = new Vector3(0f, height, 0f);
@@ -633,8 +683,7 @@ namespace SquadLegends.Presentation
             bar.SetParent(parent, false);
             bar.localPosition = new Vector3(0f, height, 0f);
 
-            GameObject fillObject = CreatePrimitive(PrimitiveType.Cube, material);
-            fillObject.name = "Fill";
+            GameObject fillObject = CreateShape("Fill", cubeMesh, material);
             fillObject.transform.SetParent(bar, false);
             fillObject.transform.localScale = new Vector3(width, 0.1f, 0.1f);
             fillObject.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -646,11 +695,10 @@ namespace SquadLegends.Presentation
         /// 그리기만 하는 도형. GameObject.CreatePrimitive는 쓰지 않는다: Collider를 같이 붙이려는데, 판정을 전투 코어가 하는
         /// 이 게임은 빌드에서 Collider 코드가 제거되어(엔진 코드 스트리핑) 만들 때마다 오류가 남는다 (실제 기기에서 확인).
         /// </summary>
-        private GameObject CreatePrimitive(PrimitiveType type, Material material)
+        private static GameObject CreateShape(string name, Mesh mesh, Material material)
         {
-            var go = new GameObject(type.ToString());
-            go.AddComponent<MeshFilter>().sharedMesh =
-                type == PrimitiveType.Capsule ? capsuleMesh : type == PrimitiveType.Cube ? cubeMesh : cylinderMesh;
+            var go = new GameObject(name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
@@ -680,10 +728,11 @@ namespace SquadLegends.Presentation
         }
 
         /// <summary>바닥에 까는 반투명 머티리얼. URP Unlit은 _Surface 값과 블렌드 설정만으로 반투명이 되어 키워드(셰이더 변형)가 필요 없다.</summary>
-        private Material CreateAreaMaterial(Color color, float opacity)
+        private Material CreateAreaMaterial(Color color, float opacity, Texture2D texture)
         {
             color.a = opacity;
             Material material = CreateMaterial(color, unlit: true);
+            if (texture != null) material.SetTexture("_BaseMap", texture);
             material.SetFloat("_Surface", 1f);
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);

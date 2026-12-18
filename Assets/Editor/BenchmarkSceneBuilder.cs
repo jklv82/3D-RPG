@@ -36,13 +36,6 @@ namespace SquadLegends.Editor
             light.shadows = LightShadows.Soft;
             light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.localScale = new Vector3(4f, 1f, 4f);
-            var groundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Proto_Ground.mat");
-            if (groundMaterial != null) ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
-            Object.DestroyImmediate(ground.GetComponent<Collider>());
-
             var canvasObject = new GameObject("UI", typeof(RectTransform));
             canvasObject.AddComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasObject.AddComponent<CanvasScaler>();
@@ -71,6 +64,8 @@ namespace SquadLegends.Editor
             serializedView.FindProperty("visualCatalog").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<UnitVisualCatalog>(UnitModelBuilder.CatalogPath);
             serializedView.ApplyModifiedPropertiesWithoutUndo();
+
+            WorldBuilder.ApplyToOpenScene();
 
             var runner = new GameObject("Benchmark").AddComponent<BattleBenchmark>();
             var serialized = new SerializedObject(runner);

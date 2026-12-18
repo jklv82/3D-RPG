@@ -22,7 +22,6 @@ namespace SquadLegends.Editor
         private const string ScenePath = "Assets/Scenes/Main.unity";
         private const string PrototypeScenePath = "Assets/Scenes/BattlePrototype.unity";
         private const string GameConfigPath = "Assets/Data/GameConfig.asset";
-        private const string GroundMaterialPath = "Assets/Art/Proto_Ground.mat";
 
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
@@ -65,6 +64,8 @@ namespace SquadLegends.Editor
             var battleView = battleViewObject.AddComponent<BattleView>();
             SetRef(battleView, "cameraRig", cameraRig);
             SetRef(battleView, "visualCatalog", AssetDatabase.LoadAssetAtPath<UnitVisualCatalog>(UnitModelBuilder.CatalogPath));
+
+            WorldBuilder.ApplyToOpenScene();
 
             Transform canvas = BuildCanvas();
             LobbyScreen lobby = BuildLobby(canvas);
@@ -114,15 +115,6 @@ namespace SquadLegends.Editor
             light.type = LightType.Directional;
             light.shadows = LightShadows.Soft;
             lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-
-            // 파티가 웨이브마다 앞으로 나아가므로 앞쪽으로 긴 바닥
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.position = new Vector3(0f, 0f, 80f);
-            ground.transform.localScale = new Vector3(4f, 1f, 20f);
-            var groundMaterial = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
-            if (groundMaterial != null) ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
-            Object.DestroyImmediate(ground.GetComponent<Collider>());
 
             return rig;
         }

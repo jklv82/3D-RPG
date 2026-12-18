@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d07b99a57728752499fb62c284359d6b, type: 3}
+  m_Name: BattleVfxSet
+  m_EditorClassIdentifier: 
+  areaCircle: {fileID: 2800000, guid: b38422b2446f1a9439446b65c0e4924c, type: 3}
+  areaLine: {fileID: 2800000, guid: 19c30421e7062a946a3cc535fa77a49d, type: 3}
+  warningCircle: {fileID: 2800000, guid: 3c847e9648f1ce743a98c94369b61d1c, type: 3}
+  warningFill: {fileID: 2800000, guid: 961c669b45a0adf40899725e670d06eb, type: 3}
+  hit: {fileID: 2800000, guid: 62e143bb1a3506b4b8e3afb9227c3807, type: 3}
+  heal: {fileID: 2800000, guid: a890256c3d757b94a8091b3e34647e2a, type: 3}
+  glow: {fileID: 2800000, guid: 2d97743282d73e74ea9f4dee5f5cdf1d, type: 3}
+  coin: {fileID: 2800000, guid: cff23e3aa9b5a924689fb1831567b9f3, type: 3}
+  projectile: {fileID: 2800000, guid: 554b9b9c21dc21f44bc244da0ba98c08, type: 3}
+  smoke: {fileID: 2800000, guid: 9f952d036e05f7644bf234761aef21a1, type: 3}
+  shockwave: {fileID: 2800000, guid: 78bc22f2286a52b4f858643d3a1e7b22, type: 3}
