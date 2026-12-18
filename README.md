@@ -132,6 +132,8 @@ public sealed class KnockbackEffect : IEffect
 
 Unity 6 · URP · C# · UGUI · Input System · Unity Test Framework · Firebase Analytics · AdMob
 
+- AI 도구: Claude Code + Unity MCP: 코드 작성, 에디터 자동화, 테스트, 성능 측정, 버그 재현·수정
+
 ## 폴더 안내
 
 | 경로 | 내용 |
