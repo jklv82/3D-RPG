@@ -72,6 +72,7 @@ namespace SquadLegends.Editor
             FormationScreen formation = BuildFormation(canvas);
             BattleHud hud = BuildHud(canvas);
             ResultScreen result = BuildResult(canvas);
+            UISkinBuilder.Apply(canvas);
             BuildEventSystem();
 
             var flowObject = new GameObject("GameFlow");
