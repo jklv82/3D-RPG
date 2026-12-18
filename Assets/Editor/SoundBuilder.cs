@@ -96,8 +96,8 @@ namespace SquadLegends.Editor
             if (set != null) return set;
 
             set = ScriptableObject.CreateInstance<SoundSet>();
-            set.lobbyMusic = new SoundSet.Music { clip = Clip("Music/TownTheme.mp3"), volume = 0.4f, loopOverlap = 1.5f };
-            set.battleMusic = new SoundSet.Music { clip = Clip("Music/battleThemeA.mp3"), volume = 0.26f, loopOverlap = 3f };
+            set.lobbyMusic = new SoundSet.Music { clip = Clip("Music/TownTheme.mp3"), volume = 0.24f, loopOverlap = 1.5f };
+            set.battleMusic = new SoundSet.Music { clip = Clip("Music/battleThemeA.mp3"), volume = 0.16f, loopOverlap = 3f };
             set.sounds = new[]
             {
                 // 자주 나는 소리일수록 작게, 간격은 길게

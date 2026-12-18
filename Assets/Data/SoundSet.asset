@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   lobbyMusic:
     clip: {fileID: 8300000, guid: 6538df1d5a8d44d408313c2a6d3cbf52, type: 3}
-    volume: 0.4
+    volume: 0.24
     loopOverlap: 1.5
   battleMusic:
     clip: {fileID: 8300000, guid: a250ef5f68583fc44b2cdb8d28398f9f, type: 3}
-    volume: 0.26
+    volume: 0.16
     loopOverlap: 3
   sounds:
   - id: 0
