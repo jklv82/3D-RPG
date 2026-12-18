@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SquadLegends.Battle.Targeting;
 using UnityEngine;
 
 namespace SquadLegends.Battle.Skills
@@ -85,64 +84,5 @@ namespace SquadLegends.Battle.Skills
             float dz = a.z - b.z;
             return dx * dx + dz * dz;
         }
-    }
-
-    /// <summary>스킬의 주 대상 고르기.</summary>
-    internal static class SkillTargeting
-    {
-        public static BattleUnit SelectPrimary(BattleUnit caster, SkillData skill, IReadOnlyList<BattleUnit> units)
-        {
-            switch (skill.TargetRule)
-            {
-                case SkillTargetRule.Self:
-                    return caster;
-                case SkillTargetRule.CurrentTarget:
-                    return caster.HasLivingTarget && caster.Target.Team != caster.Team ? caster.Target : null;
-                case SkillTargetRule.NearestEnemy:
-                    return TargetSelectors.Nearest.Select(caster, units);
-                case SkillTargetRule.LowestHpEnemy:
-                    return TargetSelectors.LowestHp.Select(caster, units);
-                case SkillTargetRule.BackRowEnemy:
-                    return TargetSelectors.BackRowFirst.Select(caster, units);
-                case SkillTargetRule.LowestHpAlly:
-                    return LowestHpRatioInjuredAlly(caster, units);
-                default:
-                    return null;
-            }
-        }
-
-        private static BattleUnit LowestHpRatioInjuredAlly(BattleUnit caster, IReadOnlyList<BattleUnit> units)
-        {
-            BattleUnit best = null;
-            float bestRatio = 1f;
-
-            for (int i = 0; i < units.Count; i++)
-            {
-                BattleUnit unit = units[i];
-                if (!unit.IsAlive || unit.Team != caster.Team) continue;
-
-                float ratio = unit.HpRatio;
-                if (ratio < bestRatio)
-                {
-                    bestRatio = ratio;
-                    best = unit;
-                }
-            }
-
-            return best;
-        }
-    }
-
-    /// <summary>시전된 뒤 아직 남은 타격 (지연·다단히트). 범위는 시전 순간 위치로 고정한다.</summary>
-    internal struct PendingSkillHit
-    {
-        public BattleUnit Caster;
-        public SkillData Skill;
-        public BattleUnit Primary;
-        public Vector3 Origin;
-        public Vector3 Center;
-        public Vector3 Direction;
-        public float Timer;
-        public int HitsLeft;
     }
 }

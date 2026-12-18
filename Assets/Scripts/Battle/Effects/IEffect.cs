@@ -48,6 +48,6 @@ namespace SquadLegends.Battle.Effects
         public void Heal(BattleUnit target, float amount) => battle.Heal(Caster, target, amount);
         public void ApplyBuff(BattleUnit target, BuffDefinition buff) => battle.ApplyBuff(Caster, target, buff);
         public void Knockback(BattleUnit target, float distance) => battle.Knockback(target, Origin, distance);
-        public void Kill(BattleUnit target) => battle.Kill(target, Caster);
+        public void Kill(BattleUnit target) => battle.Kill(target);
     }
 }

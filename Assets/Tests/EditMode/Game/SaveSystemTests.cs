@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using SquadLegends.Battle;
 using SquadLegends.Battle.Stats;
 using SquadLegends.Battle.Targeting;
 using SquadLegends.Meta;
@@ -7,7 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using static SquadLegends.Battle.Tests.BattleTestUtil;
 
-namespace SquadLegends.Battle.Tests
+namespace SquadLegends.Tests
 {
     public class SaveSystemTests
     {

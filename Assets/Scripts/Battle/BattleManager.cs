@@ -26,6 +26,7 @@ namespace SquadLegends.Battle
         private int nextUnitId;
 
         public BattleEvents Events { get; } = new BattleEvents();
+
         /// <summary>살아 있는 유닛 (죽은 유닛은 그 틱이 끝날 때 빠진다).</summary>
         public IReadOnlyList<BattleUnit> Units => units;
         public float ElapsedTime { get; private set; }
@@ -205,7 +206,7 @@ namespace SquadLegends.Battle
 
         /// <summary>
         /// 몸통이 겹친 유닛 쌍을 서로 반씩 밀어낸다. 한 틱에 완전히 풀지 않아도 몇 틱 안에 자연스럽게 퍼진다.
-        /// 모든 쌍을 보므로 O(n²)이다. 몬스터 50마리면 1,275쌍으로 충분히 싸다 (5단계 프로파일링에서 확인 예정).
+        /// 모든 쌍을 보므로 O(n²)이다. 유닛 50개면 1,225쌍이고, 폰에서 몬스터 50마리로 60fps를 유지해서 공간 분할은 넣지 않았다.
         /// </summary>
         private void ResolveOverlaps()
         {
@@ -372,7 +373,7 @@ namespace SquadLegends.Battle
             target.Position += direction * distance;
         }
 
-        void IBattleContext.Kill(BattleUnit target, BattleUnit killer)
+        void IBattleContext.Kill(BattleUnit target)
         {
             if (!target.IsAlive) return;
 

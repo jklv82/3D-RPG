@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using SquadLegends.Battle;
 using SquadLegends.Battle.Buffs;
 using SquadLegends.Battle.Effects;
@@ -226,7 +226,7 @@ namespace SquadLegends.Editor
             created++;
         }
 
-        /// <summary>이미 있는 GameConfig에도 장비 표가 비어 있으면 연결한다 (4단계에서 추가된 필드).</summary>
+        /// <summary>이미 있는 GameConfig에도 장비 표가 비어 있으면 연결한다.</summary>
         private static void ConnectEquipment(EquipmentTable equipment)
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Data/GameConfig.asset");

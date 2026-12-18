@@ -15,7 +15,7 @@ namespace SquadLegends.Battle.Buffs
         public IReadOnlyList<ActiveBuff> Buffs => buffs;
         public bool IsStunned { get; private set; }
 
-        /// <summary>도발을 건 유닛. 도발이 여러 개면 가장 최근 것.</summary>
+        /// <summary>도발을 건 유닛. 서로 다른 도발이 여러 개면 나중에 새로 걸린 것.</summary>
         public BattleUnit TauntSource { get; private set; }
 
         public BuffContainer(StatBlock stats)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using SquadLegends.Battle;
 using SquadLegends.Battle.Effects;
 using SquadLegends.Battle.Skills;
 using SquadLegends.Presentation;
@@ -8,7 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using static SquadLegends.Battle.Tests.BattleTestUtil;
 
-namespace SquadLegends.Battle.Tests
+namespace SquadLegends.Tests
 {
     public sealed class SoundTests
     {

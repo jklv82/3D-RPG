@@ -21,7 +21,7 @@ namespace SquadLegends.Meta
     public sealed class SaveSystem
     {
         /// <summary>
-        /// 1: 4단계 첫 형식 (골드, 스테이지, 영웅 레벨·장착, 장비, 편성, 접속 시각, 방치 보상 대기)
+        /// 1: 첫 형식 (골드, 스테이지, 영웅 레벨·장착, 장비, 편성, 접속 시각, 방치 보상 대기)
         /// 2: 소리 끄기 설정 추가
         /// </summary>
         public const int CurrentVersion = 2;

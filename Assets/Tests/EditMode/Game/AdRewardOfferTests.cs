@@ -1,8 +1,9 @@
 using NUnit.Framework;
+using SquadLegends.Battle;
 using SquadLegends.Meta;
 using SquadLegends.Services;
 
-namespace SquadLegends.Battle.Tests
+namespace SquadLegends.Tests
 {
     public sealed class AdRewardOfferTests
     {

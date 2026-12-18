@@ -29,7 +29,7 @@ namespace SquadLegends.Battle.Tests
 
             Assert.AreSame(back, TargetSelectors.BackRowFirst.Select(seeker, battle.Units));
 
-            ((IBattleContext)battle).Kill(back, null);
+            ((IBattleContext)battle).Kill(back);
             Assert.AreSame(front, TargetSelectors.BackRowFirst.Select(seeker, battle.Units), "뒷줄이 없으면 가장 가까운 적");
         }
 

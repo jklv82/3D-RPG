@@ -3,7 +3,6 @@
     "rootNamespace": "SquadLegends.Battle.Tests",
     "references": [
         "SquadLegends.Battle",
-        "SquadLegends.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

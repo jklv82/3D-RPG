@@ -9,23 +9,13 @@ namespace SquadLegends.Battle.Stats
     public sealed class Stat
     {
         private readonly List<StatModifier> modifiers = new List<StatModifier>(4);
-        private float baseValue;
+        private readonly float baseValue;
         private float cachedValue;
         private bool isDirty = true;
 
         public Stat(float baseValue)
         {
             this.baseValue = baseValue;
-        }
-
-        public float BaseValue
-        {
-            get => baseValue;
-            set
-            {
-                baseValue = value;
-                isDirty = true;
-            }
         }
 
         public float Value
@@ -41,8 +31,6 @@ namespace SquadLegends.Battle.Stats
                 return cachedValue;
             }
         }
-
-        public int ModifierCount => modifiers.Count;
 
         /// <summary>다시 계산한 횟수. dirty flag가 실제로 계산을 줄이는지 테스트에서 확인하는 용도.</summary>
         internal int RecalculationCount { get; private set; }

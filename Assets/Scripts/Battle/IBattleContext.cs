@@ -26,6 +26,8 @@ namespace SquadLegends.Battle
         void Heal(BattleUnit source, BattleUnit target, float amount);
         void ApplyBuff(BattleUnit source, BattleUnit target, BuffDefinition buff);
         void Knockback(BattleUnit target, Vector3 origin, float distance);
-        void Kill(BattleUnit target, BattleUnit killer);
+
+        /// <summary>피해 계산 없이 바로 죽인다 (자폭).</summary>
+        void Kill(BattleUnit target);
     }
 }

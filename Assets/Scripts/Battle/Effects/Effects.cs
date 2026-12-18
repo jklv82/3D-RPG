@@ -10,8 +10,6 @@ namespace SquadLegends.Battle.Effects
         [Tooltip("위력 = 시전자 공격력 × 이 값. 방어력·치명타가 적용된다")]
         [SerializeField, Min(0f)] private float attackRatio = 1f;
 
-        public float AttackRatio => attackRatio;
-
         public DamageEffect() { }
         public DamageEffect(float attackRatio) => this.attackRatio = attackRatio;
 
@@ -36,8 +34,6 @@ namespace SquadLegends.Battle.Effects
     public sealed class ApplyBuffEffect : IEffect
     {
         [SerializeField] private BuffDefinition buff = new BuffDefinition();
-
-        public BuffDefinition Buff => buff;
 
         public ApplyBuffEffect() { }
         public ApplyBuffEffect(BuffDefinition buff) => this.buff = buff;

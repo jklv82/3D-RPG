@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using SquadLegends.Battle;
 using SquadLegends.Battle.Stats;
 using SquadLegends.Battle.Targeting;
 using SquadLegends.Meta;
 using static SquadLegends.Battle.Tests.BattleTestUtil;
 
-namespace SquadLegends.Battle.Tests
+namespace SquadLegends.Tests
 {
     public class GrowthTests
     {

@@ -68,9 +68,6 @@ namespace SquadLegends.Battle
         public bool IsBoss => Boss != null;
         public bool IsEnraged { get; internal set; }
 
-        /// <summary>보스가 다음에 쓸 패턴 (보스가 아니거나 패턴이 없으면 null).</summary>
-        public SkillData NextPattern => IsBoss && Boss.Patterns.Length > 0 ? Boss.Patterns[PatternIndex] : null;
-
         internal int PatternIndex { get; private set; }
         internal float PatternCooldown { get; private set; }
 

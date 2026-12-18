@@ -11,8 +11,6 @@ namespace SquadLegends.Battle.Buffs
         public float Remaining { get; internal set; }
         public int Stacks { get; internal set; }
 
-        public float RemainingRatio => Definition.Duration > 0f ? Remaining / Definition.Duration : 0f;
-
         internal ActiveBuff(BuffDefinition definition, BattleUnit source)
         {
             Definition = definition;

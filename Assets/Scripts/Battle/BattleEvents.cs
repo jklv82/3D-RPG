@@ -90,9 +90,13 @@ namespace SquadLegends.Battle
         public readonly BattleUnit PrimaryTarget;
         public readonly bool IsUltimate;
 
-        /// <summary>범위 중심 (원형) / 시전자 위치 (직선의 시작점은 <see cref="Origin"/>)</summary>
+        /// <summary>원형 범위의 중심</summary>
         public readonly Vector3 Center;
+
+        /// <summary>시전 순간 시전자의 위치. 직선 범위의 시작점</summary>
         public readonly Vector3 Origin;
+
+        /// <summary>직선 범위가 뻗는 방향</summary>
         public readonly Vector3 Direction;
 
         public SkillCastEvent(BattleUnit caster, SkillData skill, BattleUnit primaryTarget, bool isUltimate,

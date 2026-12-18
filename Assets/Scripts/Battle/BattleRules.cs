@@ -2,7 +2,6 @@ namespace SquadLegends.Battle
 {
     /// <summary>
     /// 모든 유닛에 공통인 전투 규칙 상수. 유닛·스킬별 수치는 여기 두지 않고 데이터 에셋에 둔다.
-    /// (4단계 밸런싱에서 자주 바뀌면 BattleConfig 에셋으로 옮긴다.)
     /// </summary>
     public static class BattleRules
     {

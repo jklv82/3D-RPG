@@ -5,8 +5,8 @@ using UnityEngine;
 namespace SquadLegends.Services
 {
     /// <summary>
-    /// 분석 이벤트 기록. 게임 코드는 이 인터페이스만 알고, 실제 SDK(Firebase)는 6단계에서 구현체로 붙인다.
-    /// 그 전까지는 <see cref="DebugAnalyticsService"/>가 콘솔에 남겨서 이벤트 설계를 미리 검증한다.
+    /// 분석 이벤트 기록. 게임 코드는 이 인터페이스만 알고, 실제 SDK(Firebase)는 구현체로 붙인다.
+    /// SDK가 없는 플랫폼에서는 <see cref="DebugAnalyticsService"/>가 콘솔에 남긴다.
     /// </summary>
     public interface IAnalyticsService
     {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SquadLegends.Battle.Targeting
 {
     /// <summary>
-    /// 공격 대상을 고르는 규칙. 2단계에서 체력 최저·뒷줄 우선·도발 같은 규칙이 이 인터페이스의 구현으로 추가된다.
+    /// 공격 대상을 고르는 규칙. 새 규칙은 이 인터페이스를 구현하고 <see cref="TargetRule"/>에 더한다.
     /// </summary>
     public interface ITargetSelector
     {

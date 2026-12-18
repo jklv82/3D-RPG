@@ -1,11 +1,12 @@
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
+using SquadLegends.Battle;
 using SquadLegends.Presentation;
 using UnityEditor;
 using UnityEngine;
 
-namespace SquadLegends.Battle.Tests
+namespace SquadLegends.Tests
 {
     /// <summary>
     /// 화면에 그리는 도형의 크기가 전투 판정과 맞는지. 범위 표시는 "지름 1짜리 메시·그림 × 스킬 지름"으로 그리므로,
