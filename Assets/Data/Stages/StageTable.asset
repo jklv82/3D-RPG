@@ -17,29 +17,29 @@ MonoBehaviour:
   - entries:
     - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
       baseCount: 3
-      extraPerStage: 0.3
+      extraPerStage: 0.18
   - entries:
     - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
       baseCount: 2
-      extraPerStage: 0.25
+      extraPerStage: 0.15
     - monster: {fileID: 11400000, guid: a2edb73d1f3ec2c4a8898dab7deb3c01, type: 2}
       baseCount: 2
-      extraPerStage: 0.2
+      extraPerStage: 0.12
   - entries:
     - monster: {fileID: 11400000, guid: 3402bcf262b99264583ff641bc3312ec, type: 2}
       baseCount: 2
-      extraPerStage: 0.25
+      extraPerStage: 0.15
     - monster: {fileID: 11400000, guid: a2edb73d1f3ec2c4a8898dab7deb3c01, type: 2}
       baseCount: 1
-      extraPerStage: 0.2
+      extraPerStage: 0.12
     - monster: {fileID: 11400000, guid: 166f976a059f1ad4ebd244c0137da5a5, type: 2}
       baseCount: 2
-      extraPerStage: 0.2
+      extraPerStage: 0.12
   boss: {fileID: 11400000, guid: bb384ebc016e3264bbbfa8c292ebab0e, type: 2}
-  monsterHpGrowth: 0.2
-  monsterAttackGrowth: 0.13
-  bossHpGrowth: 0.18
-  bossAttackGrowth: 0.11
+  monsterHpGrowth: 0.18
+  monsterAttackGrowth: 0.145
+  bossHpGrowth: 0.15
+  bossAttackGrowth: 0.13
   baseClearGold: 160
   clearGoldGrowth: 0.12
   defeatRewardRatio: 0.4

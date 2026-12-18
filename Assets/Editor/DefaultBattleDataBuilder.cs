@@ -194,13 +194,13 @@ namespace SquadLegends.Editor
 
             var waves = new[]
             {
-                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 3, 0.3f) } },
-                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 2, 0.25f), Entry(m.Ranged, 2, 0.2f) } },
-                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 2, 0.25f), Entry(m.Ranged, 1, 0.2f), Entry(m.Bomber, 2, 0.2f) } }
+                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 3, 0.18f) } },
+                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 2, 0.15f), Entry(m.Ranged, 2, 0.12f) } },
+                new StageTable.WaveTemplate { entries = new[] { Entry(m.Melee, 2, 0.15f), Entry(m.Ranged, 1, 0.12f), Entry(m.Bomber, 2, 0.12f) } }
             };
 
             return Save("Assets/Data/Stages", "StageTable", StageTable.Create(waves, boss,
-                monsterHpGrowth: 0.2f, monsterAttackGrowth: 0.13f, bossHpGrowth: 0.18f, bossAttackGrowth: 0.11f,
+                monsterHpGrowth: 0.18f, monsterAttackGrowth: 0.145f, bossHpGrowth: 0.15f, bossAttackGrowth: 0.13f,
                 baseClearGold: 160, clearGoldGrowth: 0.12f, defeatRewardRatio: 0.4f));
         }
 
