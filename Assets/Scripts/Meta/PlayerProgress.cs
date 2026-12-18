@@ -45,6 +45,12 @@ namespace SquadLegends.Meta
             set => data.battleSpeedIndex = value;
         }
 
+        public bool Muted
+        {
+            get => data.muted;
+            set => data.muted = value;
+        }
+
         public IReadOnlyList<EquipmentItem> Items => data.items;
         public IReadOnlyList<FormationSaveData> SavedFormation => data.formation;
 

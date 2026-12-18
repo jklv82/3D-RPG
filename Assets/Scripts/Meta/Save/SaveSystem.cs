@@ -22,8 +22,9 @@ namespace SquadLegends.Meta
     {
         /// <summary>
         /// 1: 4단계 첫 형식 (골드, 스테이지, 영웅 레벨·장착, 장비, 편성, 접속 시각, 방치 보상 대기)
+        /// 2: 소리 끄기 설정 추가
         /// </summary>
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         private readonly ISaveStorage storage;
 
@@ -79,6 +80,9 @@ namespace SquadLegends.Meta
         {
             // 버전 0: 버전 필드가 생기기 전(또는 비어 있는) 저장. 필드 구성은 1과 같다.
             if (data.version < 1) data.version = 1;
+
+            // 1 → 2: 소리 설정이 없던 저장. 읽으면 기본값(소리 켜짐)이 되므로 번호만 올린다.
+            if (data.version < 2) data.version = 2;
         }
     }
 

@@ -18,6 +18,7 @@ namespace SquadLegends.Meta
         public int currentStage = 1;
         public bool autoUltimate;
         public int battleSpeedIndex;
+        public bool muted;
 
         public List<HeroSaveData> heroes = new List<HeroSaveData>();
         public List<EquipmentItem> items = new List<EquipmentItem>();

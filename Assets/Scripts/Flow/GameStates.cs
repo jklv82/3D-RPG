@@ -3,6 +3,7 @@ using System.Text;
 using SquadLegends.Battle;
 using SquadLegends.Battle.Stages;
 using SquadLegends.Meta;
+using SquadLegends.Presentation;
 using SquadLegends.Services;
 using SquadLegends.UI;
 using UnityEngine;
@@ -25,8 +26,10 @@ namespace SquadLegends.Flow
         public void Enter()
         {
             flow.BattleView.Clear();
+            flow.Sounds.PlayLobbyMusic();
             int stageCount = flow.Config.StageTable.StageCount;
-            flow.LobbyScreen.Show(flow.Progress, stageCount, flow.GoToFormation, flow.GoToGrowth, ChangeStage);
+            flow.LobbyScreen.Show(flow.Progress, stageCount, flow.GoToFormation, flow.GoToGrowth, ChangeStage,
+                ToggleSound);
             ShowIdleRewardIfAny();
         }
 
@@ -50,6 +53,7 @@ namespace SquadLegends.Flow
             float minutes = flow.Progress.PendingIdleMinutes;
             int gold = flow.Progress.ClaimIdleReward();
             flow.Save();
+            flow.Sounds.Play(SoundId.Coins);
             flow.Analytics.LogEvent(AnalyticsEvents.IdleRewardClaim, new Dictionary<string, object>
             {
                 { AnalyticsEvents.ParamGold, gold },
@@ -57,6 +61,14 @@ namespace SquadLegends.Flow
             });
 
             flow.LobbyScreen.IdleRewardPopup.Hide();
+            flow.LobbyScreen.Refresh(flow.Progress, flow.Config.StageTable.StageCount);
+        }
+
+        private void ToggleSound()
+        {
+            flow.Progress.Muted = !flow.Progress.Muted;
+            flow.Sounds.Muted = flow.Progress.Muted;
+            flow.Save();
             flow.LobbyScreen.Refresh(flow.Progress, flow.Config.StageTable.StageCount);
         }
 
@@ -126,6 +138,7 @@ namespace SquadLegends.Flow
             }
 
             flow.Save();
+            flow.Sounds.Play(SoundId.LevelUp);
             return true;
         }
 
@@ -140,6 +153,7 @@ namespace SquadLegends.Flow
                 { AnalyticsEvents.ParamEnhance, item.Enhance }
             });
             flow.Save();
+            flow.Sounds.Play(SoundId.Enhance);
             return true;
         }
 
@@ -147,6 +161,7 @@ namespace SquadLegends.Flow
         {
             flow.Growth.Equip(hero, item);
             flow.Save();
+            flow.Sounds.Play(SoundId.Equip);
         }
     }
 
@@ -157,13 +172,18 @@ namespace SquadLegends.Flow
     internal sealed class BattleState : IGameState
     {
         private readonly GameFlow flow;
+        private readonly BattleSounds battleSounds;
         private StageBattle stage;
         private float resultTimer;
         private bool manualCastPending;
         private int manualUltimates;
         private int autoUltimates;
 
-        public BattleState(GameFlow flow) => this.flow = flow;
+        public BattleState(GameFlow flow)
+        {
+            this.flow = flow;
+            battleSounds = new BattleSounds(flow.Sounds.Play);
+        }
 
         private float Speed
         {
@@ -184,6 +204,8 @@ namespace SquadLegends.Flow
 
             stage.Battle.Events.SkillCast += HandleSkillCast;
             flow.BattleView.Bind(stage.Battle);
+            battleSounds.Bind(stage.Battle.Events, flow.BattleView);
+            flow.Sounds.PlayBattleMusic();
             flow.BattleHud.Bind(stage, ActivateUltimate, CycleSpeed, ToggleAuto);
             stage.Start();
 
@@ -218,6 +240,7 @@ namespace SquadLegends.Flow
         {
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (stage != null) stage.Battle.Events.SkillCast -= HandleSkillCast;
+            battleSounds.Unbind();
             stage = null;
             flow.BattleHud.Hide();
             // 전장(BattleView)은 결과 화면 뒤에 남겨 두고, 다음 전투나 로비에서 정리한다.
@@ -330,6 +353,9 @@ namespace SquadLegends.Flow
                 WatchAd, adOffer.BonusGold);
             shownAdState = AdButtonState.Hidden;
             RefreshAdButton();
+
+            flow.Sounds.StopMusic(); // 승패 음악과 배경음이 겹치지 않게
+            flow.Sounds.Play(result.Cleared ? SoundId.Win : SoundId.Lose);
         }
 
         /// <summary>광고 준비 상태는 SDK가 비동기로 바꾸므로 매 프레임 확인하고, 바뀔 때만 화면에 알린다.</summary>
@@ -384,6 +410,7 @@ namespace SquadLegends.Flow
                 flow.Save(); // 광고를 본 직후 앱이 꺼져도 보상이 남게
             }
 
+            if (bonus > 0) flow.Sounds.Play(SoundId.Coins);
             if (offer != adOffer) return; // 이미 다른 화면으로 넘어감
             if (bonus > 0) flow.ResultScreen.PlayBonusGold(offer.BaseGold, offer.BaseGold + bonus);
             RefreshAdButton();

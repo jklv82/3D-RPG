@@ -197,9 +197,10 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 - 연출: `BattleView`(유닛 뷰·범위 표시 풀링, 카메라 추적·줌·흔들림, 시간 연출) + `BattleEffects`(종류별 ParticleSystem 1개에 Emit) + `BattleOverlay`(데미지 숫자 링 버퍼·컷인 배너). 모델은 `UnitVisualCatalog`(이름 → 프리팹, 없으면 캡슐). 프리팹은 `UnitModelBuilder`(메뉴 `캐릭터 모델 조립`)가 KayKit 원본에서 만든다: 무기·크기·동작은 그 안의 `Recipes`에서 고치고 다시 실행한다(`Art/Units/`를 직접 고치면 덮어써진다).
 - UI 그림: `UISkinBuilder`(메뉴 `UI 스킨 입히기`)가 Kenney 조각(`ThirdParty/KenneyUI`)을 Main 씬에 입힌다. 여러 번 실행해도 같다. `Skin_`으로 시작하는 오브젝트는 실행할 때 지우고 다시 만드니 직접 고치지 않는다. `Main 씬 만들기`도 마지막에 이걸 부른다.
 - 전장·이펙트 그림: `WorldBuilder`(메뉴 `월드·이펙트 입히기`)가 KayKit Forest와 Kenney Particle 원본에서 `Art/World`(20m 구역 3종, 소품은 구역당 메시 하나)와 `Art/Vfx`(범위 원·입자 그림), `Data/BattleVfxSet.asset`을 만들고 전투 씬 3개에 넣는다. 만든 결과와 씬의 `World` 오브젝트는 실행할 때 덮어쓰니 배치·색은 `WorldBuilder`에서 고친다. 범위 원의 테두리는 판정 반지름과 일치해야 한다(`BattleViewMeshTests`).
+- 소리: `BattleSounds`가 전투 이벤트를 듣고 `SoundPlayer`가 재생한다(전투 코어는 소리를 모른다). 어떤 파일을 얼마나 크게 낼지는 `Data/SoundSet.asset`에서만 고친다. 메뉴 `사운드 넣기 (Main 씬)`는 이 에셋이 없을 때만 만들고, 있으면 덮어쓰지 않는다. 소리 종류(`SoundId`)를 추가하면 에셋도 채운다(`SoundTests`가 확인). 원본은 `ThirdParty/Sounds`(전부 CC0). 벤치마크·프로토타입 씬에는 소리가 없다.
 - 범위 경고는 전투 배속을 따라간다: 전투를 돌리는 쪽이 `BattleView.BattleSpeed`를 넣어 준다.
 - 최적화: `Scenes/Benchmark.unity` + 메뉴 `벤치마크 빌드` → `Docs/최적화 기록.md`. 성능 비교는 에디터가 아니라 개발 빌드로 잰다.
-- EditMode 테스트 80개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
+- EditMode 테스트 100개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
 다음은 플레이테스트 2회 → 7단계(제출용 코드·영상). SDK 패키지를 바꾸면 Force Resolve를 직접 실행한다(`Docs/SDK 설치.md`). 관찰 메모는 `Docs/작업 목록.md` 각 단계 끝.
 
 정한 구현 규칙 (1~5단계):

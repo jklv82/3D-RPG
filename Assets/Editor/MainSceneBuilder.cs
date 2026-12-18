@@ -85,6 +85,7 @@ namespace SquadLegends.Editor
             SetRef(flow, "battleHud", hud);
             SetRef(flow, "resultScreen", result);
             SetRef(flow, "battleView", battleView);
+            SoundBuilder.ApplyToOpenScene();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]

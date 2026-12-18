@@ -17,7 +17,7 @@ namespace SquadLegends.Presentation
     public sealed class BattleView : MonoBehaviour
     {
         private const float CapsuleRadius = 0.5f;
-        private const float RangedAttackThreshold = 2.5f;
+        internal const float RangedAttackThreshold = 2.5f;
         private const float AreaHeight = 0.04f; // 바닥의 흙길(0.02) 위
         private const float AreaPopSeconds = 0.15f;
         private const float AreaSpinDegrees = 40f;
@@ -79,6 +79,7 @@ namespace SquadLegends.Presentation
         private sealed class AreaIndicator
         {
             public bool IsLine;
+            public bool Warned;
             public GameObject Outer;
             public GameObject Inner;
             public float Delay;
@@ -136,6 +137,9 @@ namespace SquadLegends.Presentation
 
         /// <summary>전투 배속. 경고 범위가 차오르는 속도를 전투 시간과 맞춘다 (안 맞으면 2배속에서 절반만 찼을 때 맞는다).</summary>
         public float BattleSpeed { get; set; } = 1f;
+
+        /// <summary>원형 범위 공격이 터진 순간. 인자는 바닥 경고가 먼저 나온 공격(보스 패턴)인지.</summary>
+        public event System.Action<bool> AreaImpacted;
 
         /// <summary>벤치마크에서 비용을 항목별로 가르기 위한 스위치 (게임에서는 항상 켬).</summary>
         public bool ShowNumbers { get; set; } = true;
@@ -459,6 +463,7 @@ namespace SquadLegends.Presentation
             area.Outer.GetComponent<Renderer>().sharedMaterial = material;
             area.Outer.SetActive(true);
 
+            area.Warned = warning;
             area.Delay = warning ? skill.Delay : 0f;
             area.Timer = 0f;
             area.Lifetime = skill.Delay + (skill.HitCount - 1) * skill.HitInterval + 0.25f;
@@ -488,6 +493,7 @@ namespace SquadLegends.Presentation
                 {
                     area.ImpactTime = -1f;
                     if (ShowParticles) effects.Impact(area.Outer.transform.position, area.Radius, area.Color);
+                    AreaImpacted?.Invoke(area.Warned);
                 }
 
                 if (area.Delay > 0f) SetFill(area, Mathf.Clamp01(area.Timer / area.Delay));

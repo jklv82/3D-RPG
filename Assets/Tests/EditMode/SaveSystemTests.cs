@@ -119,6 +119,27 @@ namespace SquadLegends.Battle.Tests
         }
 
         [Test]
+        public void Version1Save_KeepsProgress_AndStartsWithSoundOn()
+        {
+            storage.Json = "{\"version\":1,\"gold\":321,\"highestClearedStage\":5}";
+
+            PlayerProgress progress = saveSystem.Load();
+
+            Assert.AreEqual(321, progress.Gold);
+            Assert.AreEqual(5, progress.HighestClearedStage);
+            Assert.IsFalse(progress.Muted);
+            Assert.AreEqual(0, storage.QuarantineCount);
+        }
+
+        [Test]
+        public void Muted_IsSaved()
+        {
+            saveSystem.Save(new PlayerProgress { Muted = true });
+
+            Assert.IsTrue(saveSystem.Load().Muted);
+        }
+
+        [Test]
         public void Formation_ExportImport_KeepsOrderAndRows()
         {
             UnitData a = UnitData.Create("A", MakeStats(), FormationRow.Front, TargetRule.Nearest);

@@ -23,6 +23,7 @@ namespace SquadLegends.Flow
         [SerializeField] private BattleHud battleHud;
         [SerializeField] private ResultScreen resultScreen;
         [SerializeField] private BattleView battleView;
+        [SerializeField] private SoundPlayer sounds;
 
         [Header("SDK가 없을 때 쓰는 가짜 광고")]
         [Tooltip("에디터에서 광고 흐름을 확인할 때: Skipped·Failed로 바꾸면 실패 경로를 볼 수 있다")]
@@ -45,6 +46,7 @@ namespace SquadLegends.Flow
         public BattleHud BattleHud => battleHud;
         public ResultScreen ResultScreen => resultScreen;
         public BattleView BattleView => battleView;
+        public SoundPlayer Sounds => sounds;
 
         public PlayerProgress Progress { get; private set; }
         public HeroGrowth Growth { get; private set; }
@@ -69,6 +71,9 @@ namespace SquadLegends.Flow
             Formation = LoadFormation();
             CreateServices();
             DropRandom = new System.Random(Environment.TickCount);
+
+            sounds.Muted = Progress.Muted;
+            sounds.AddClickSounds(lobbyScreen.transform.parent); // 모든 화면이 놓인 캔버스
 
             lobbyState = new LobbyState(this);
             growthState = new GrowthState(this);

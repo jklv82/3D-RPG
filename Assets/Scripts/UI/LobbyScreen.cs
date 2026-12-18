@@ -16,10 +16,13 @@ namespace SquadLegends.UI
         [SerializeField] private Button startButton;
         [SerializeField] private Button growthButton;
         [SerializeField] private IdleRewardPopup idleRewardPopup;
+        [SerializeField] private Button soundButton;
+        [SerializeField] private Text soundText;
 
         private Action onStart;
         private Action onGrowth;
         private Action<int> onChangeStage;
+        private Action onToggleSound;
 
         public IdleRewardPopup IdleRewardPopup => idleRewardPopup;
 
@@ -29,11 +32,14 @@ namespace SquadLegends.UI
             growthButton.onClick.AddListener(() => onGrowth?.Invoke());
             previousStageButton.onClick.AddListener(() => onChangeStage?.Invoke(-1));
             nextStageButton.onClick.AddListener(() => onChangeStage?.Invoke(1));
+            soundButton.onClick.AddListener(() => onToggleSound?.Invoke());
         }
 
         /// <param name="changeStage">스테이지 증감(-1/+1) 요청</param>
-        public void Show(PlayerProgress progress, int stageCount, Action start, Action growth, Action<int> changeStage)
+        public void Show(PlayerProgress progress, int stageCount, Action start, Action growth, Action<int> changeStage,
+            Action toggleSound)
         {
+            onToggleSound = toggleSound;
             onStart = start;
             onGrowth = growth;
             idleRewardPopup.Hide();
@@ -46,6 +52,7 @@ namespace SquadLegends.UI
         {
             stageText.text = $"스테이지 {progress.CurrentStage}";
             goldText.text = $"골드 {progress.Gold:N0}";
+            soundText.text = progress.Muted ? "소리 꺼짐" : "소리 켜짐";
             progressText.text = $"최고 기록 {progress.HighestClearedStage} / {stageCount}";
             previousStageButton.interactable = progress.CanSelect(progress.CurrentStage - 1, stageCount);
             nextStageButton.interactable = progress.CanSelect(progress.CurrentStage + 1, stageCount);
