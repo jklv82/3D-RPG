@@ -64,7 +64,7 @@ Unity 6 (6000.0.70f1) URP 3D 모바일 파티 자동전투 RPG 축소판. 1인 �
 | 타겟팅 전략 | `Battle/Targeting/` | `ITargetSelector` 구현 교체: 가장 가까운 적, 체력이 가장 낮은 적, 뒷줄 우선. 도발은 모든 선택보다 우선. 이동 중 0.5초마다 재탐색 |
 | 스킬 파이프라인 | `Battle/Skills/`, `Battle/Effects/` | `SkillData`(SO) = 대상 규칙 + 범위(단일·원형·직선·팀 전체) + 지연·다단히트 + 효과 목록(`[SerializeReference] IEffect`: 피해, 회복, 버프, 넉백, 시전자 희생). 효과는 `EffectContext`가 허용한 동작만 한다. 새 스킬은 코드 수정 없이 에셋 조합으로 |
 | 스탯·버프 | `Battle/Stats/`, `Battle/Buffs/` | `Stat`에 `Modifier`(고정값, 퍼센트 합, 퍼센트 곱), 변경 시에만 재계산(dirty flag). 버프(`BuffDefinition`)는 지속 시간 + 중첩 규칙(갱신·중첩·무시), 기절·도발도 버프 플래그. 버프 객체가 Modifier의 출처라서 만료 시 한 번에 뗀다 |
-| 유닛 겹침 | `Battle/BattleManager` | 몸통 반지름 기반으로 겹친 쌍을 반씩 밀어냄(O(n²), 5단계에서 측정) |
+| 유닛 겹침 | `Battle/BattleManager` | 몸통 반지름 기반으로 겹친 쌍을 반씩 밀어냄(O(n²), 50마리까지 측정 완료) |
 | 데미지 계산 | `Battle/DamageCalculator` | 순수 함수. 공격력·방어력·치명타·난수 시드를 인자로 받는다 |
 | 이벤트 | `Battle/BattleEvents` | 피해·사망·궁극기 준비 이벤트 발행. UI·이펙트·분석이 구독 |
 
@@ -95,7 +95,8 @@ public class SkillData : ScriptableObject
 |---|---|---|
 | `SquadLegends.Battle` | `Assets/Scripts/Battle/` | 없음 (UnityEngine만) |
 | `SquadLegends.Editor` | `Assets/Editor/` | Battle (에디터 전용) |
-| `SquadLegends.Battle.Tests` | `Assets/Tests/EditMode/` | Battle + Test Runner (에디터 전용) |
+| `SquadLegends.Battle.Tests` | `Assets/Tests/EditMode/Battle/` | Battle + Test Runner (에디터 전용). 제출 묶음에 들어가므로 다른 게임 코드를 참조하지 않는다 |
+| `SquadLegends.Game.Tests` | `Assets/Tests/EditMode/Game/` | Battle, Battle.Tests, Game + Test Runner (에디터 전용) |
 | (Assembly-CSharp) | `Scripts/Presentation, Meta, Services, UI` | Battle 자동 참조 |
 
 **Battle 어셈블리는 다른 게임 코드를 참조할 수 없다.** 이 구조가 "전투 로직은 연출을 모른다"는 원칙을
@@ -158,7 +159,7 @@ Assets/
   Data/
     Heroes/  Monsters/  Skills/  Stages/  Equipment/   - ScriptableObject 에셋
   Editor/          - 밸런스 시뮬레이터 (SquadLegends.Editor.asmdef)
-  Tests/EditMode/  - 전투 코어 단위 테스트 (SquadLegends.Battle.Tests.asmdef)
+  Tests/EditMode/  - Battle/ 전투 코어 테스트, Game/ 성장·저장·소리 등 나머지 테스트
   Art/  Audio/
   ThirdParty/      - 외부 에셋 전부 여기 (제출 코드와 분리)
   Scenes/  Settings/   - URP 템플릿 기본 (Settings의 Mobile_RPAsset을 기본 품질로 사용)

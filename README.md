@@ -139,7 +139,7 @@ Unity 6 · URP · C# · UGUI · Input System · Unity Test Framework · Firebase
 | `Assets/Scripts/Battle/` | 전투 코어 (순수 C#, 별도 어셈블리) |
 | `Assets/Scripts/Presentation/` | 전투 이벤트를 듣고 그리거나 소리를 내는 코드 |
 | `Assets/Scripts/Flow, Meta, UI, Services/` | 게임 흐름, 성장·저장, 화면, SDK 연결 |
-| `Assets/Tests/EditMode/` | 단위 테스트 |
+| `Assets/Tests/EditMode/` | 단위 테스트 (`Battle/` 전투 코어 53개, `Game/` 성장·저장·소리 등 47개) |
 | `Assets/Editor/` | 밸런스 시뮬레이터, 스킬 편집기, 씬·모델·빌드 도구 |
 | `Assets/Data/` | 영웅·몬스터·스킬·스테이지·장비·소리 데이터 |
 | `Assets/ThirdParty/` | 외부 에셋 |
