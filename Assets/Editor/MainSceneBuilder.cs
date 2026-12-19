@@ -40,6 +40,8 @@ namespace SquadLegends.Editor
         private static readonly Color BossHpColor = new Color(0.9f, 0.25f, 0.2f);
         private static readonly Color GlowColor = new Color(1f, 0.85f, 0.2f);
 
+        private const float PopupBackgroundMargin = 3000f;
+
         private static Font font;
 
         [MenuItem("Squad Legends/Main 씬 만들기 (덮어씀)")]
@@ -108,7 +110,7 @@ namespace SquadLegends.Editor
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 55f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.16f, 0.18f, 0.2f);
+            camera.backgroundColor = new Color(0.33f, 0.54f, 0.28f); // 풀색: 넓은 PC 화면에서 땅 끝이 보여도 티 나지 않게
             cameraObject.AddComponent<AudioListener>();
 
             var lightObject = new GameObject("Directional Light");
@@ -524,8 +526,8 @@ namespace SquadLegends.Editor
             RectTransform rect = NewRect(name, parent);
             Stretch(rect);
             RectTransform background = NewRect("Background", rect);
-            // 안전 영역 안에 놓인 팝업은 배경을 넉넉히 넓혀 노치 옆까지 덮는다
-            Stretch(background, safeArea ? 0f : -400f);
+            // 안전 영역 안에 놓인 팝업은 배경을 넉넉히 넓혀 노치 옆과 PC 전체 화면의 양옆까지 덮는다
+            Stretch(background, safeArea ? 0f : -PopupBackgroundMargin);
             background.gameObject.AddComponent<Image>().color = color;
             if (safeArea) SetRef(rect.gameObject.AddComponent<SafeArea>(), "fullScreenBackground", background);
             return rect;

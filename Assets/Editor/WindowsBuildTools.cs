@@ -26,11 +26,11 @@ namespace SquadLegends.Editor
 
             PlayerSettings.productName = AndroidBuildTools.ProductName;
             PlayerSettings.bundleVersion = AndroidBuildTools.Version;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; // 창 모드 전환은 PcDisplay(F11)가 맡는다
             PlayerSettings.defaultScreenWidth = 540;
             PlayerSettings.defaultScreenHeight = 960;
             PlayerSettings.resizableWindow = true;
-            PlayerSettings.allowFullscreenSwitch = false; // 세로 UI라 Alt+Enter 전체 화면은 막는다
+            PlayerSettings.allowFullscreenSwitch = false; // Alt+Enter 대신 F11을 쓴다 (PcDisplay가 세로 창 크기를 맞춘다)
 
             // 이전 빌드의 파일이 섞이지 않게 이 메뉴가 만든 폴더만 비운다
             if (Directory.Exists(GameFolder)) Directory.Delete(GameFolder, recursive: true);
@@ -73,7 +73,8 @@ namespace SquadLegends.Editor
             "1. 압축을 모두 푼 다음 SquadLegends.exe를 실행합니다. (압축 파일 안에서 바로 실행하면 열리지 않습니다)\r\n" +
             "2. 'Windows의 PC 보호' 창이 뜨면 [추가 정보] > [실행]을 누릅니다. 개인이 만든 서명 없는 프로그램이라 나오는 안내입니다.\r\n" +
             "3. 조작은 모두 마우스 클릭입니다.\r\n\r\n" +
-            "- 원래 휴대폰용 세로 화면 게임이라 창이 세로로 뜹니다.\r\n" +
+            "- 전체 화면으로 시작합니다. F11을 누르면 세로 창과 전체 화면을 오갑니다. 끝낼 때는 Alt+F4를 누르거나 창 모드에서 X를 누릅니다.\r\n" +
+            "- 원래 휴대폰용 세로 화면 게임이라 버튼은 화면 가운데에 모여 있습니다.\r\n" +
             "- PC 버전에는 실제 광고가 나오지 않습니다. '광고 보고' 버튼을 누르면 1초 뒤 보상을 받습니다.\r\n";
     }
 }

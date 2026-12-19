@@ -177,10 +177,10 @@ namespace SquadLegends.Editor
                 new[] { slam, rock, quake }, patternInterval: 4f, enrageHpRatio: 0.5f,
                 new BuffDefinition("enrage", 9999f, modifiers: new[]
                 {
-                    new StatModifierSpec(StatType.Attack, ModifierType.PercentMult, 0.4f),
-                    new StatModifierSpec(StatType.AttackInterval, ModifierType.PercentAdd, -0.3f)
+                    new StatModifierSpec(StatType.Attack, ModifierType.PercentMult, 0.25f),
+                    new StatModifierSpec(StatType.AttackInterval, ModifierType.PercentAdd, -0.2f)
                 }),
-                enragedIntervalScale: 0.6f);
+                enragedIntervalScale: 0.75f);
 
             return Unit(MonsterFolder, "Golem", "해골 대장",
                 new UnitStats(1600f, 28f, 1.8f, 2f, 1.6f, defense: 40f, bodyRadius: 1.2f),
@@ -200,7 +200,7 @@ namespace SquadLegends.Editor
             };
 
             return Save("Assets/Data/Stages", "StageTable", StageTable.Create(waves, boss,
-                monsterHpGrowth: 0.18f, monsterAttackGrowth: 0.145f, bossHpGrowth: 0.15f, bossAttackGrowth: 0.13f,
+                monsterHpGrowth: 0.18f, monsterAttackGrowth: 0.145f, bossHpGrowth: 0.15f, bossAttackGrowth: 0.12f,
                 baseClearGold: 160, clearGoldGrowth: 0.12f, defeatRewardRatio: 0.4f));
         }
 

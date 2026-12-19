@@ -107,6 +107,9 @@ namespace SquadLegends.Editor
         {
             public int Stage;
             public int Attempts;
+
+            /// <summary>보스 웨이브에서 진 횟수 (나머지 패배는 일반 웨이브)</summary>
+            public int BossLosses;
             public float AverageLevelAtClear;
             public int AverageEnhanceAtClear;
             public float CumulativeMinutes;
@@ -148,6 +151,7 @@ namespace SquadLegends.Editor
                     progress.AddGold(outcome.Gold);
                     row.GoldEarned += outcome.Gold;
                     cleared = outcome.Cleared;
+                    if (!cleared && outcome.WavesCleared == stage.Waves.Count - 1) row.BossLosses++;
 
                     if (cleared)
                     {

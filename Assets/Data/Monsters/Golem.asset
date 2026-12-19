@@ -43,10 +43,10 @@ MonoBehaviour:
       modifiers:
       - stat: 1
         type: 2
-        value: 0.4
+        value: 0.25
       - stat: 4
         type: 1
-        value: -0.3
+        value: -0.2
       stun: 0
       taunt: 0
-    enragedIntervalScale: 0.6
+    enragedIntervalScale: 0.75

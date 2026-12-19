@@ -39,7 +39,7 @@ MonoBehaviour:
   monsterHpGrowth: 0.18
   monsterAttackGrowth: 0.145
   bossHpGrowth: 0.15
-  bossAttackGrowth: 0.13
+  bossAttackGrowth: 0.12
   baseClearGold: 160
   clearGoldGrowth: 0.12
   defeatRewardRatio: 0.4

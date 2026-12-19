@@ -142,7 +142,7 @@ Firebase 이벤트로 스테이지별 클리어율, 재도전 횟수, 궁극기 
 
 - SDK: Firebase Analytics, AdMob 보상형 광고(테스트 모드, 결과 보상 2배). `google-services.json`은 커밋하지 않는다(.gitignore 처리됨).
 - 빌드: Android(AAB/APK) 필수. iOS는 Mac·Xcode를 쓸 수 있을 때만 (미확정)
-- 화면·입력: 세로 9:16 ~ 9:21, SafeArea 대응. 입력은 New Input System(`Assets/InputSystem_Actions.inputactions`)으로 터치·마우스 동시 처리
+- 화면·입력: 세로 9:16 ~ 9:21, SafeArea 대응. PC는 전체 화면으로 시작하고(F11로 세로 창, `PcDisplay`) UI는 가운데 9:16 칸에 모은다. 입력은 New Input System(`Assets/InputSystem_Actions.inputactions`)으로 터치·마우스 동시 처리
 - 저장: 영웅 레벨, 장비, 골드, 최고 스테이지, 마지막 접속 시각을 JSON으로 로컬 저장, 버전 번호 포함
 
 ## 폴더 구조
@@ -201,7 +201,7 @@ Docs/              - Unity 에셋 아님. PRD, 작업 목록, 개선 로그, 최
 - 소리: `BattleSounds`가 전투 이벤트를 듣고 `SoundPlayer`가 재생한다(전투 코어는 소리를 모른다). 어떤 파일을 얼마나 크게 낼지는 `Data/SoundSet.asset`에서만 고친다. 메뉴 `사운드 넣기 (Main 씬)`는 이 에셋이 없을 때만 만들고, 있으면 덮어쓰지 않는다. 소리 종류(`SoundId`)를 추가하면 에셋도 채운다(`SoundTests`가 확인). 원본은 `ThirdParty/Sounds`(전부 CC0). 벤치마크·프로토타입 씬에는 소리가 없다.
 - 범위 경고는 전투 배속을 따라간다: 전투를 돌리는 쪽이 `BattleView.BattleSpeed`를 넣어 준다.
 - 최적화: `Scenes/Benchmark.unity` + 메뉴 `벤치마크 빌드` → `Docs/최적화 기록.md`. 성능 비교는 에디터가 아니라 개발 빌드로 잰다.
-- EditMode 테스트 100개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
+- EditMode 테스트 105개 통과. `Scenes/BattlePrototype.unity`는 웨이브 없는 단발 전투 확인용(1·2·3/A/R).
 다음은 플레이테스트 2회 → 7단계(제출용 코드·영상). SDK 패키지를 바꾸면 Force Resolve를 직접 실행한다(`Docs/SDK 설치.md`). 관찰 메모는 `Docs/작업 목록.md` 각 단계 끝.
 
 정한 구현 규칙 (1~5단계):

@@ -5,6 +5,7 @@ using SquadLegends.Presentation;
 using SquadLegends.Services;
 using SquadLegends.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SquadLegends.Flow
 {
@@ -62,7 +63,7 @@ namespace SquadLegends.Flow
             // 모바일의 기본값은 30fps라 정하지 않으면 성능이 남아도 30으로 돈다 (실제 기기에서 확인). PC는 반대로 무제한이라 같이 맞춘다.
             Application.targetFrameRate = 60;
 #if UNITY_STANDALONE && !UNITY_EDITOR
-            UsePortraitWindow();
+            PcDisplay.Create(lobbyScreen.GetComponentInChildren<Text>(true).font);
 #endif
 
             saveSystem = new SaveSystem(FileSaveStorage.Default());
@@ -172,16 +173,6 @@ namespace SquadLegends.Flow
             Ads = new FakeAdService(this) { SimulatedResult = fakeAdResult };
 #endif
         }
-
-#if UNITY_STANDALONE && !UNITY_EDITOR
-        /// <summary>PC에서는 세로 화면용 UI가 그대로 보이게 9:16 창으로 띄운다. 크기는 모니터 높이에 맞춘다.</summary>
-        private static void UsePortraitWindow()
-        {
-            const float screenHeightRatio = 0.85f; // 제목 표시줄과 작업 표시줄 자리를 남긴다
-            int height = Mathf.RoundToInt(Screen.currentResolution.height * screenHeightRatio);
-            Screen.SetResolution(Mathf.RoundToInt(height * 9f / 16f), height, FullScreenMode.Windowed);
-        }
-#endif
 
         private void ChangeState(IGameState next)
         {
