@@ -28,10 +28,10 @@ $scenes = @(
     @{ kind='end';               len=5;    title='스쿼드 레전드'; lines=@('github.com/jklv82/3D-RPG') }
 )
 
-$back = [Drawing.ColorTranslator]::FromHtml('#121812')
-$ink = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#E6EDE3'))
-$muted = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#A9B8A6'))
-$accent = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#86CC8C'))
+$ink = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#F4F4F0'))
+$muted = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#D8D6C8'))
+$accent = New-Object Drawing.SolidBrush ([Drawing.Color]::White)
+$bar = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#FFD45E'))
 function New-Font([single]$size, [string]$style = 'Regular') { New-Object Drawing.Font('Malgun Gothic', $size, [Drawing.FontStyle]$style, [Drawing.GraphicsUnit]::Pixel) }
 
 function Write-Chart($g) {
@@ -41,7 +41,7 @@ function Write-Chart($g) {
     foreach ($row in $rows) {
         $value = [double]$row.avg_attempts
         $g.DrawString($row.stage, (New-Font 24), $muted, 74, $y)
-        $g.FillRectangle($accent, 130, $y + 5, [single]($value * 170), 26)
+        $g.FillRectangle($bar, 130, $y + 5, [single]($value * 170), 26)
         $g.DrawString($value.ToString('0.0') + '회', (New-Font 24), $ink, [single](140 + $value * 170), $y)
         $y += 43
     }
@@ -51,7 +51,16 @@ function Write-Card($scene, [string]$path) {
     $bmp = New-Object Drawing.Bitmap 1920, 1080
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'; $g.InterpolationMode = 'HighQualityBicubic'
-    $g.Clear($back)
+    $image = [Drawing.Image]::FromFile($backdrop)
+    $g.DrawImage($image, 0, 0, 1920, 1080); $image.Dispose()
+    if ($scene.kind -in 'clip', 'still') {
+        # 배경과 색이 비슷한 폰 화면이 묻히지 않게 그림자와 테두리를 두른다
+        foreach ($grow in 18, 14, 10, 6) {
+            $shadow = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(38, 0, 0, 0))
+            $g.FillRectangle($shadow, $phoneX - $grow, $phoneY - $grow, $phoneW + 2 * $grow, $phoneH + 2 * $grow)
+        }
+        $g.FillRectangle($ink, $phoneX - 3, $phoneY - 3, $phoneW + 6, $phoneH + 6)
+    }
     if ($scene.kind -eq 'end') {
         $center = New-Object Drawing.StringFormat; $center.Alignment = 'Center'
         $g.DrawString($scene.title, (New-Font 110 'Bold'), $accent, 960, 380, $center)
@@ -76,6 +85,10 @@ function Invoke-Ffmpeg([string[]]$arguments) {
 
 # 그림(RGB)과 폰 영상의 색 정보를 bt709로 통일한다. 섞이면 재생기에 따라 색이 달라 보인다
 $color = 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
+# 배경: 캐릭터가 없는 숲길을 크게 흐리고 어둡게
+$backdrop = "$work\backdrop.png"
+Invoke-Ffmpeg @('-ss','20.3','-i',$Source,'-frames:v','1','-vf','crop=1080:608:0:1540,scale=1920:1080,gblur=sigma=45,eq=brightness=-0.24:saturation=0.8',$backdrop)
+
 $encode = '-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-r','60','-threads','6','-c:a','aac','-b:a','192k','-ar','48000','-ac','2'
 $list = @(); $musicAt = 30.0
 for ($i = 0; $i -lt $scenes.Count; $i++) {
