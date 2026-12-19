@@ -15,7 +15,7 @@ Unity 6 URP로 만든 3D 모바일 파티 자동전투 RPG 포트폴리오입니
 
 ## 플레이
 
-- 플레이 영상: 준비 중
+- 플레이 영상: [YouTube (77초)](https://youtu.be/4EKx1PZXS9c)
 - 빌드(Android APK, Windows): 준비 중
 - 1인 개발, Android·Windows
 
